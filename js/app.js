@@ -71,7 +71,7 @@ function coachHtml(q,chosen){
  h+='<div class="cb"><span class="l">What you missed</span><p>'+(chosen!=null&&chosen!==q.correct?'You chose <b>'+esc(q.choices[chosen])+'</b>. ':'')+'The answer is <b>'+esc(q.choices[q.correct])+'</b>.</p><p class="dim">'+esc(q.explain)+'</p></div>';
  h+='<div class="cb"><span class="l">Signal word</span><p>'+(sig?'<span class="chip red">'+sig+'</span> '+esc(sigObj?sigObj.d:''):'No signal word in this stem: read it as “what should a project manager do here?”')+'</p></div>';
  if(situ){
-  h+='<div class="cb"><span class="l">Decision Ladder</span><div class="rungs">'+LADDER.map(function(r,i){var cls=(i===cR?' best':'')+(yR===i&&yR!==cR?' you':'');return '<span class="rg'+cls+'">'+(i+1)+' '+r.n+(i===cR?' ✓':'')+(yR===i&&yR!==cR?' ← you':'')+'</span>';}).join('')+'</div>';
+  h+='<div class="cb"><span class="l">Decision Hierarchy</span><div class="rungs">'+LADDER.map(function(r,i){var cls=(i===cR?' best':'')+(yR===i&&yR!==cR?' you':'');return '<span class="rg'+cls+'">'+(i+1)+' '+r.n+(i===cR?' ✓':'')+(yR===i&&yR!==cR?' ← you':'')+'</span>';}).join('')+'</div>';
   h+='<p>'+(yR===-1?'Your pick took no action. Something always happens next, so options to wait or ignore are almost never right. ':'')+(cR!=null&&cR>=0?'The right answer sits on <b>'+LADDER[cR].n+'</b>: '+esc(LADDER[cR].q)+' ':'')+(yR!=null&&yR>=0&&yR!==cR?'Your pick jumped to <b>'+LADDER[yR].n+'</b>. '+esc(LADDER[yR].not):'')+'</p>';
   if(c&&c.flow&&FLOWS[c.flow])h+='<button class="btn sm" data-flow="'+c.flow+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button>';
   h+='</div>';
@@ -150,7 +150,7 @@ function rDash(){
  var st=stats(),d=daysLeft(),name=S.profile.name;
  var rung=LADDER[new Date().getDate()%LADDER.length];
  var hasData=st.n>0;
- var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the ladder.':d+' days.<br>One rung at a time.')+'</h1><p>'+(hasData?'Your readiness is built from every question you answer here. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
+ var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the hierarchy.':d+' days.<br>One step at a time.')+'</h1><p>'+(hasData?'Your readiness is built from every question you answer here. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
  h+='<div class="hring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rt0"/>'+(st.overall==null?'':'<circle cx="60" cy="60" r="52" class="rt1" style="stroke-dasharray:'+st.overall*3.27+' 400"/>')+'</svg><div><b>'+(st.overall==null?'—':st.overall+'%')+'</b><span>'+(st.overall==null?'readiness after<br>all 3 domains':bandOf(st.overall))+'</span></div></div></div>';
  h+='<div class="strip">'+[[st.n,'questions answered'],[st.acc==null?'—':st.acc+'%','overall accuracy'],[st.exams,'exams taken'],[d==null?'—':Math.max(0,d),'days to exam']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>';
  var tick=Object.keys(PATTERN_COACH).map(function(k){return PATTERN_COACH[k].rule;}).filter(function(v,i,a){return a.indexOf(v)===i;});
@@ -178,24 +178,24 @@ function trendSvg(){
 /* ---------------- method ---------------- */
 var methodTab='overview',drill={i:0,pick:null,score:0,done:0};
 function rMethod(){
- var tabs=[['overview','Mindset'],['ladder','Decision Ladder'],['rules','Mindset rules'],['drill','Ladder drill'],['signals','Signal words'],['flows','Decision flows'],['traps','Traps'],['glossary','Formulas & terms']];
+ var tabs=[['overview','Mindset'],['ladder','Decision Hierarchy'],['rules','Mindset rules'],['drill','Hierarchy drill'],['signals','Signal words'],['flows','Decision flows'],['traps','Traps'],['glossary','Formulas & terms']];
  var h='<div class="subnav">'+tabs.map(function(t){return '<button class="'+(t[0]===methodTab?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
  if(methodTab==='overview'){
-  h+='<div class="card intro"><span class="eyebrow">PMP Mindset</span><h2>Think like the exam thinks</h2><p>'+esc(MINDSET_INTRO)+'</p><div class="row"><button class="btn primary" data-mtab="ladder">The Decision Ladder →</button><button class="btn" data-mtab="drill">Try the ladder drill</button></div></div>';
+  h+='<div class="card intro"><span class="eyebrow">PMP Mindset</span><h2>Think like the exam thinks</h2><p>'+esc(MINDSET_INTRO)+'</p><div class="row"><button class="btn primary" data-mtab="ladder">The Decision Hierarchy →</button><button class="btn" data-mtab="drill">Try the hierarchy drill</button></div></div>';
   h+='<div class="themes">'+MINDSET_THEMES.map(function(t,i){return '<div class="card theme" style="--c:'+t.c+'"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(t.t)+'</h3><p>'+esc(t.d)+'</p></div>';}).join('')+'</div>';
-  h+='<div class="card"><span class="eyebrow">How it fits together</span><div class="mapgrid"><button class="mapc" data-mtab="ladder"><b>Decision Ladder</b><span>The order of moves for “what should the PM do?”</span></button><button class="mapc" data-mtab="signals"><b>Signal words</b><span>FIRST, NEXT, BEST, EXCEPT — what each one asks for</span></button><button class="mapc" data-mtab="flows"><b>Decision flows</b><span>Step-by-step answers for change, risk, conflict and more</span></button><button class="mapc" data-mtab="traps"><b>Traps</b><span>The wrong answers that look right</span></button></div></div>';
+  h+='<div class="card"><span class="eyebrow">How it fits together</span><div class="mapgrid"><button class="mapc" data-mtab="ladder"><b>Decision Hierarchy</b><span>The order of moves for “what should the PM do?”</span></button><button class="mapc" data-mtab="signals"><b>Signal words</b><span>FIRST, NEXT, BEST, EXCEPT — what each one asks for</span></button><button class="mapc" data-mtab="flows"><b>Decision flows</b><span>Step-by-step answers for change, risk, conflict and more</span></button><button class="mapc" data-mtab="traps"><b>Traps</b><span>The wrong answers that look right</span></button></div></div>';
  }
  if(methodTab==='rules'){
   h+=MINDSET_RULES.map(function(g){return '<div class="card"><span class="eyebrow">'+esc(g.g)+'</span><div class="mrules">'+g.r.map(function(r){return '<div class="mr"><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>';}).join('')+'</div></div>';}).join('');
  }
  if(methodTab==='drill'){
   var dq=RUNG_DRILL[drill.i];
-  h+='<div class="card"><span class="eyebrow">Ladder drill · '+(drill.i+1)+' of '+RUNG_DRILL.length+(drill.done?' · '+drill.score+'/'+drill.done+' right':'')+'</span><p class="qp">'+esc(dq.s)+'</p><p class="dim">Which step of the Decision Ladder is the right move?</p><div class="drungs">'+LADDER.map(function(r,i){var cls='';if(drill.pick!=null){if(i===dq.a)cls=' right';else if(i===drill.pick)cls=' wrong';}return '<button class="drung'+cls+'" data-rung="'+i+'" style="--c:'+r.c+'"><b>'+(i+1)+'</b>'+r.n+'</button>';}).join('')+'</div>';
+  h+='<div class="card"><span class="eyebrow">Hierarchy drill · '+(drill.i+1)+' of '+RUNG_DRILL.length+(drill.done?' · '+drill.score+'/'+drill.done+' right':'')+'</span><p class="qp">'+esc(dq.s)+'</p><p class="dim">Which step of the Decision Hierarchy is the right move?</p><div class="drungs">'+LADDER.map(function(r,i){var cls='';if(drill.pick!=null){if(i===dq.a)cls=' right';else if(i===drill.pick)cls=' wrong';}return '<button class="drung'+cls+'" data-rung="'+i+'" style="--c:'+r.c+'"><b>'+(i+1)+'</b>'+r.n+'</button>';}).join('')+'</div>';
   if(drill.pick!=null)h+='<div class="'+(drill.pick===dq.a?'good':'cb')+'" style="margin-top:12px"><b>'+(drill.pick===dq.a?'Right — ':'It’s '+LADDER[dq.a].n+'. ')+'</b>'+esc(dq.w)+'</div><div class="runnav"><button class="btn primary" data-dnext>Next scenario →</button></div>';
   h+='</div>';
  }
  if(methodTab==='ladder'){
-  h+='<div class="card intro"><span class="eyebrow">The decision ladder</span><h2>Assess · Collaborate · Act · Escalate · Document</h2><p>Most situational questions ask what a project manager should do. The ladder puts the reasonable moves in order, and Jump to Escalate covers the cases that skip it. Start at the bottom; the right answer is usually the lowest step that hasn’t been done yet.</p></div>';
+  h+='<div class="card intro"><span class="eyebrow">The Decision Hierarchy</span><h2>Assess · Collaborate · Act · Escalate · Document</h2><p>Most situational questions ask what a project manager should do. The hierarchy puts the reasonable moves in order, and Jump to Escalate covers the cases that skip it. Start at the bottom; the right answer is usually the lowest step that hasn’t been done yet.</p></div>';
   h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+r.c+'"><div class="rn"><b>'+(i+1)+'</b><span>'+r.n+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).reverse().join('')+'</div>';
   h+='<div class="card redline"><span class="eyebrow">The exception</span><h3>'+esc(RED_LINES.t)+'</h3><p>'+esc(RED_LINES.d)+'</p><div class="chips">'+RED_LINES.items.map(function(x){return '<span class="chip red">'+esc(x)+'</span>';}).join('')+'</div></div>';
   h+='<div class="card"><span class="eyebrow">Exam at a glance</span><div class="facts">'+EXAM_FACTS.map(function(f){return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>';}).join('')+'</div><p class="fine">Check PMI’s current exam handbook before test day; details can change.</p></div>';
@@ -241,7 +241,7 @@ var EXAM_TYPES={
 function rExams(){
  if(run&&!run.done){drawRun();return;}
  var h='<div class="examgrid">'+Object.keys(EXAM_TYPES).map(function(k){var e=EXAM_TYPES[k];return '<div class="card exam"><span class="eyebrow">'+e.n+' questions · '+e.min+' min</span><h3>'+e.t+'</h3><p>'+e.d+'</p><label class="tog"><input type="checkbox" id="tm-'+k+'" checked> Timed</label><button class="btn primary" data-start="'+k+'">Start</button></div>';}).join('')+'</div>';
- h+='<div class="card"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the ladder step, what to look for next time and where to read more.</p></div>';
+ h+='<div class="card"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the hierarchy step, what to look for next time and where to read more.</p></div>';
  $('#p-exams').innerHTML=h;
 }
 function startExam(kind){
@@ -309,7 +309,7 @@ function deck(){
 }
 function rFlash(){
  var d=deck();if(fi>=d.length)fi=0;var c=d[fi];
- var h='<div class="subnav">'+[['terms','Formulas & terms'],['mindset','Mindset rules'],['ladder','Decision Ladder'],['signals','Signal words'],['rules','Spot it → rule']].map(function(t){return '<button class="'+(fdeck===t[0]?'on':'')+'" data-deck="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
+ var h='<div class="subnav">'+[['terms','Formulas & terms'],['mindset','Mindset rules'],['ladder','Decision Hierarchy'],['signals','Signal words'],['rules','Spot it → rule']].map(function(t){return '<button class="'+(fdeck===t[0]?'on':'')+'" data-deck="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
  h+='<button class="fcard'+(fflip?' flip':'')+'" data-fflip><span class="eyebrow">'+(fi+1)+' / '+d.length+(fflip?' · back':' · tap to flip')+'</span><p>'+esc(fflip?c.b:c.f)+'</p></button>';
  h+='<div class="runnav"><button class="btn" data-fprev>← Prev</button><button class="btn" data-fshuf>Shuffle</button><button class="btn primary" data-fnext>Next →</button></div>';
  $('#p-flashcards').innerHTML=h;

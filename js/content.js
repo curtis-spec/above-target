@@ -1,4 +1,4 @@
-/* Above Target — original study content. The Decision Ladder wording and every flow here are written for Above Target,
+/* Above Target — original study content. The Decision Hierarchy wording and every flow here are written for Above Target,
    written from the public PMP Examination Content Outline and general project-management practice.
    Not affiliated with or endorsed by PMI. PMP, PMBOK and PMI are registered marks of the Project Management Institute, Inc. */
 
@@ -21,7 +21,7 @@ var BANDS=['Needs Improvement','Below Target','Target','Above Target'];
 var BAND_COLORS={'Needs Improvement':'#c91521','Below Target':'#e8a33d','Target':'#5fb8b0','Above Target':'#0b98a5'};
 var BAND_CUTS={above:80,target:68,below:55}; // self-study approximation; PMI does not publish its cut scores
 
-/* ---------- The Decision Ladder: Assess → Collaborate → Act → Escalate → Document, plus Jump to Escalate ---------- */
+/* ---------- The Decision Hierarchy: Assess → Collaborate → Act → Escalate → Document, plus Jump to Escalate ---------- */
 var LADDER=[
  {n:'Assess',k:'assess',c:'#0b98a5',q:'What is actually happening?',d:'Get the facts before you move. Talk to the person, look at the data, check the plan, the register or the agreement, and size the impact.',cue:'Fresh problem, missing facts, a report you heard second-hand, or FIRST in the stem.',not:'Deciding, escalating or rewriting the plan before you know what happened.'},
  {n:'Collaborate',k:'collaborate',c:'#23233c',q:'Who needs to be in the room?',d:'Bring the people who own or feel the problem together: the team, the product owner, the affected stakeholder. Facilitate; don’t dictate.',cue:'Conflict, a blocked team, an estimate, a priority call that belongs to someone else.',not:'Solving it alone on the team’s behalf, or taking over another role’s decision.'},
@@ -29,10 +29,10 @@ var LADDER=[
  {n:'Escalate',k:'escalate',c:'#c91521',q:'Is this beyond me?',d:'Escalate when the decision exceeds your authority or threshold, or when you have truly run out of options, and bring analysis and choices with you.',cue:'Above your authority limit, a governance threshold crossed, or a decision only the sponsor or board can make.',not:'Raising a problem you can still solve yourself.'},
  {n:'Document',k:'document',c:'#6b6b80',q:'Who needs to know, and what changes on paper?',d:'Update the registers, plans and lessons learned, and tell the people who need to know. It always happens, but it is rarely the FIRST move.',cue:'The decision is made or the action is under way.',not:'Choosing “document it” as the first step.'}
 ];
-var RED_LINES={t:'Jump to Escalate',d:'Safety, fraud, law, regulation, a contract obligation or a clear ethics breach. These skip Assess, Collaborate and Act: stop the harm and escalate at once, through the right channel.',items:['Someone could get hurt','Fraud, bribery or falsified data','A law, regulation or mandatory standard','A contract term you can’t meet','A request to hide or bend the truth']};
+var RED_LINES={t:'Jump to Escalate',d:'Safety, fraud, law, regulation, a contract obligation or a clear ethics breach. These skip the hierarchy: stop the harm and escalate at once, through the right channel.',items:['Someone could get hurt','Fraud, bribery or falsified data','A law, regulation or mandatory standard','A contract term you can’t meet','A request to hide or bend the truth']};
 
 var SIGNALS=[
- {w:'FIRST',m:'The very first move',d:'Nothing has been done yet. You are at the bottom of the ladder, usually Assess.',good:'Meet, review, analyze, clarify.',bad:'Update the plan, document, escalate, approve.'},
+ {w:'FIRST',m:'The very first move',d:'Nothing has been done yet. You are at the start of the hierarchy, usually Assess.',good:'Meet, review, analyze, clarify.',bad:'Update the plan, document, escalate, approve.'},
  {w:'NEXT',m:'The step after the one described',d:'The stem tells you what is already done. Move exactly one rung up.',good:'The logical follow-on step.',bad:'Repeating a step, or jumping two ahead.'},
  {w:'BEST',m:'The most complete answer',d:'Several options are reasonable. Pick the one that solves the whole problem inside your role.',good:'Proactive, facilitating, value-focused.',bad:'True but partial, or overstepping your role.'},
  {w:'MOST likely',m:'Follow the evidence',d:'Pick the cause or outcome the scenario’s details actually support.',good:'The option the planted clues point at.',bad:'What usually happens in real life but isn’t in the stem.'},
