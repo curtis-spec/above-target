@@ -13,6 +13,7 @@ var EDITABLE=[
  {k:'FLOWS',g:'PMP Mindset',l:'Decision flows'},
  {k:'TRAPS',g:'PMP Mindset',l:'Traps'},
  {k:'GLOSSARY',g:'PMP Mindset',l:'Formulas and terms'},
+ {k:'ACRONYMS',g:'PMP Mindset',l:'Acronyms spelled out'},
  {k:'PATTERN_COACH',g:'Coaching',l:'Feedback on missed questions, by pattern'},
  {k:'DOMAIN_COACH',g:'Coaching',l:'Focus advice by domain'},
  {k:'EXAM_TYPES',g:'Exams and scoring',l:'Exam lengths and timing'},

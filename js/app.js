@@ -214,7 +214,7 @@ function rMethod(){
   h+='<div class="traps">'+TRAPS.map(function(t){return '<div class="card trap"><b>✕ '+esc(t[0])+'</b><p>'+esc(t[1])+'</p></div>';}).join('')+'</div>';
  }
  if(methodTab==='glossary'){
-  h+='<div class="card"><table class="tbl"><tbody>'+GLOSSARY.map(function(g){return '<tr><th>'+esc(g[0])+'</th><td>'+esc(g[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="card"><table class="tbl"><tbody>'+GLOSSARY.map(function(g){return '<tr><th>'+esc(g[0])+acrHtml(g[0])+'</th><td>'+esc(g[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
  }
  $('#p-method').innerHTML=h;
 }
@@ -307,10 +307,13 @@ function deck(){
  if(fdeck==='mindset'){var o=[];MINDSET_RULES.forEach(function(g){g.r.forEach(function(r){o.push({f:r[0],b:r[1]});});});return o;}
  return Object.keys(PATTERN_COACH).map(function(k){return {f:PATTERN_COACH[k].look,b:PATTERN_COACH[k].rule};});
 }
+/* acronyms in a text, spelled out: [{a:'CPI',x:'Cost Performance Index'}] */
+function acronymsIn(t){var seen={},out=[];String(t||'').replace(/\b[A-Z][A-Za-z]*[A-Z]s?\b/g,function(w){var k=ACRONYMS[w]?w:(ACRONYMS[w.replace(/s$/,'')]?w.replace(/s$/,''):null);if(k&&!seen[k]&&ACRONYMS[k]){seen[k]=1;out.push({a:k,x:ACRONYMS[k]});}return w;});return out;}
+function acrHtml(t){var l=acronymsIn(t);return l.length?'<span class="acr">'+l.map(function(x){return l.length===1&&String(t).trim()===x.a?esc(x.x):'<b>'+esc(x.a)+'</b> '+esc(x.x);}).join('<br>')+'</span>':'';}
 function rFlash(){
  var d=deck();if(fi>=d.length)fi=0;var c=d[fi];
  var h='<div class="subnav">'+[['terms','Formulas & terms'],['mindset','Mindset rules'],['ladder','Decision Hierarchy'],['signals','Signal words'],['rules','Spot it → rule']].map(function(t){return '<button class="'+(fdeck===t[0]?'on':'')+'" data-deck="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
- h+='<button class="fcard'+(fflip?' flip':'')+'" data-fflip><span class="eyebrow">'+(fi+1)+' / '+d.length+(fflip?' · back':' · tap to flip')+'</span><p>'+esc(fflip?c.b:c.f)+'</p></button>';
+ h+='<button class="fcard'+(fflip?' flip':'')+'" data-fflip><span class="eyebrow">'+(fi+1)+' / '+d.length+(fflip?' · back':' · tap to flip')+'</span><p>'+esc(fflip?c.b:c.f)+'</p>'+acrHtml(fflip?c.b:c.f)+'</button>';
  h+='<div class="runnav"><button class="btn" data-fprev>← Prev</button><button class="btn" data-fshuf>Shuffle</button><button class="btn primary" data-fnext>Next →</button></div>';
  $('#p-flashcards').innerHTML=h;
 }
@@ -883,7 +886,8 @@ function searchIndex(){
  SIGNALS.forEach(function(x){r.push({g:'Signal words',t:x.w,s:x.m,h:'signal word '+x.w+' '+x.m+' '+x.d,run:mt('','signals')});});
  Object.keys(FLOWS).forEach(function(k){r.push({g:'Decision flows',t:FLOWS[k].t,h:'flow flowchart decision tree '+FLOWS[k].t,run:function(){walkFlow(k);}});});
  TRAPS.forEach(function(x){r.push({g:'Traps',t:x[0],s:x[1],h:'trap '+x[0]+' '+x[1],run:mt('','traps')});});
- GLOSSARY.forEach(function(x){r.push({g:'Formulas & terms',t:x[0],s:x[1],h:'formula term glossary '+x[0]+' '+x[1],run:mt('','glossary')});});
+ GLOSSARY.forEach(function(x){var ex=acronymsIn(x[0]).map(function(y){return y.x;}).join(', ');r.push({g:'Formulas & terms',t:x[0]+(ex?' ('+ex+')':''),s:x[1],h:'formula term glossary '+x[0]+' '+ex+' '+x[1],run:mt('','glossary')});});
+ Object.keys(ACRONYMS).forEach(function(k){if(!GLOSSARY.some(function(g){return g[0]===k;}))r.push({g:'Acronyms',t:k+' ('+ACRONYMS[k]+')',h:'acronym '+k+' '+ACRONYMS[k],run:function(){fdeck='terms';go('flashcards');}});});
  Object.keys(ECO_TASKS).forEach(function(d){ECO_TASKS[d].forEach(function(t,i){r.push({g:'Practice a task',t:DOMAINS[d].label+' Task '+(i+1)+': '+t,h:'eco task '+t+' '+DOMAINS[d].label,run:function(){go('practice');startPractice(d+':'+(i+1));}});});});
  QUESTIONS.forEach(function(q){if(q.__gen)return;r.push({g:'Questions',t:q.prompt.slice(0,90)+(q.prompt.length>90?'…':''),s:DOMAINS[q.domain].label,h:q.prompt+' '+q.choices.join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
  TOUR.forEach(function(x,i){r.push({g:'Help',t:x.t,s:x.d,h:'help how '+x.t+' '+x.d,run:function(){startTour(i);}});});

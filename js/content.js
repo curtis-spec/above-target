@@ -109,15 +109,15 @@ var PATTERN_COACH={
 };
 
 var GLOSSARY=[
- ['Earned value (EV)','The budgeted value of work actually completed.'],
- ['Planned value (PV)','The budgeted value of work scheduled to be done by now.'],
- ['Actual cost (AC)','What the completed work actually cost.'],
+ ['EV','The budgeted value of work actually completed.'],
+ ['PV','The budgeted value of work scheduled to be done by now.'],
+ ['AC','What the completed work actually cost.'],
  ['CPI','EV ÷ AC. Below 1.0 means over budget.'],
  ['SPI','EV ÷ PV. Below 1.0 means behind schedule.'],
- ['EAC','Estimate at completion. Typical case: BAC ÷ CPI.'],
+ ['EAC','Typical case: BAC ÷ CPI.'],
  ['TCPI','(BAC − EV) ÷ (BAC − AC). The efficiency needed on the remaining work to hit budget.'],
  ['Communication channels','n(n − 1) ÷ 2.'],
- ['PERT estimate','(O + 4M + P) ÷ 6.'],
+ ['PERT','(O + 4M + P) ÷ 6.'],
  ['Little’s Law','WIP = throughput × cycle time.'],
  ['Critical path','The longest path through the network; it sets the shortest possible duration.'],
  ['Fast tracking','Running sequential work in parallel. Adds risk.'],
@@ -138,7 +138,7 @@ var GLOSSARY=[
  ['Explicit knowledge','Knowledge that can be written down.'],
  ['OPAs','The organization’s own plans, processes, templates and lessons.'],
  ['EEFs','Conditions outside the team’s control that shape the project.'],
- ['RACI','Responsible, Accountable, Consulted, Informed — one Accountable per item.'],
+ ['RACI','One Accountable person per item.'],
  ['Tuckman','Forming, Storming, Norming, Performing, Adjourning.'],
  ['Fixed price','Seller carries most of the risk. Fits stable scope.'],
  ['Cost-reimbursable','Buyer carries most of the risk. Fits uncertain scope.'],
@@ -268,3 +268,15 @@ var HELP_FAQ=[
  ['Does it work offline?','Yes, once it has loaded once (or been installed). Reading screenshots also works offline after the first use.'],
  ['Is this from PMI?','No. Above Target is an independent study tool. PMI, PMP and PMBOK are registered marks of the Project Management Institute, Inc.']
 ];
+
+/* ---------- Acronyms: spelled out under the acronym on flashcards and in Formulas & terms ---------- */
+var ACRONYMS={
+ EV:'Earned Value',PV:'Planned Value',AC:'Actual Cost',BAC:'Budget at Completion',CPI:'Cost Performance Index',SPI:'Schedule Performance Index',
+ CV:'Cost Variance',SV:'Schedule Variance',EAC:'Estimate at Completion',ETC:'Estimate to Complete',VAC:'Variance at Completion',TCPI:'To-Complete Performance Index',
+ PERT:'Program Evaluation and Review Technique',WIP:'Work in Progress',MVP:'Minimum Viable Product',MMF:'Minimum Marketable Feature',
+ OPA:'Organizational Process Asset',OPAs:'Organizational Process Assets',EEF:'Enterprise Environmental Factor',EEFs:'Enterprise Environmental Factors',
+ RACI:'Responsible, Accountable, Consulted, Informed',WBS:'Work Breakdown Structure',CCB:'Change Control Board',PMO:'Project Management Office',
+ PM:'Project Manager',PO:'Product Owner',PMI:'Project Management Institute',PMP:'Project Management Professional',ECO:'Exam Content Outline',
+ PMBOK:'Project Management Body of Knowledge',KPI:'Key Performance Indicator',ROI:'Return on Investment',NPV:'Net Present Value',IRR:'Internal Rate of Return',
+ SME:'Subject Matter Expert',CPM:'Critical Path Method',RFP:'Request for Proposal',SOW:'Statement of Work',FFP:'Firm Fixed Price',QA:'Quality Assurance',QC:'Quality Control'
+};
