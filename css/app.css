@@ -336,3 +336,6 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
  .tcard.placed{width:calc(100vw - 24px)}
  .hhero{flex-direction:column;align-items:flex-start}
 }
+
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--teal);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
+#impStatus{font-size:14px;color:var(--text);margin-top:10px}

@@ -451,6 +451,23 @@ function readChart(canvas,labels){
    var lx=l.x+l.w/2,ly=l.y+l.h/2,dx=lx-pcx,dy=ly-pcy,dist=Math.sqrt(dx*dx+dy*dy);if(dist<R*0.9||dist>R*4)return;
    var votes={};[0.35,0.5,0.65,0.8].forEach(function(f){[-0.08,0,0.08].forEach(function(da){var a=Math.atan2(dy,dx)+da;var b=at(pcx+Math.cos(a)*R*f,pcy+Math.sin(a)*R*f);if(b)votes[b]=(votes[b]||0)+1;});});
    var top=Object.keys(votes).sort(function(a,b){return votes[b]-votes[a];})[0];if(top)out.domains[k]=top;});
+
+  /* a label we couldn't read: identify its slice by size (slices are drawn in proportion to each domain's share of the exam) */
+  var missing=['people','process','be'].filter(function(k){return !out.domains[k];});
+  if(missing.length&&missing.length<3||(missing.length===3&&!doms.length)){
+   var seq=[];for(var a=0;a<360;a++){var t=a*Math.PI/180;seq.push(at(pcx+Math.cos(t)*R*0.6,pcy+Math.sin(t)*R*0.6));}
+   var runs=[],cur=null;seq.forEach(function(c){if(cur&&cur.c===c)cur.n++;else{cur={c:c,n:1};runs.push(cur);}});
+   if(runs.length>1&&runs[0].c===runs[runs.length-1].c){runs[0].n+=runs.pop().n;}
+   runs=runs.filter(function(r){return r.c&&r.n>=4;});var tot=runs.reduce(function(x,r){return x+r.n;},0);
+   runs.forEach(function(r){r.f=r.n/tot;});
+   var schemes=[{people:.33,process:.41,be:.26},{people:.42,process:.50,be:.08}];
+   var bestS=null,bestE=9;
+   schemes.forEach(function(sch){if(runs.length===3){var fs=runs.map(function(r){return r.f;}).sort(),ws=[sch.people,sch.process,sch.be].sort(),e=0;for(var i=0;i<3;i++)e+=Math.abs(fs[i]-ws[i]);if(e<bestE){bestE=e;bestS=sch;}}
+    else{var e2=0;Object.keys(out.domains).forEach(function(k){var m=runs.filter(function(r){return r.c===out.domains[k];})[0];e2+=m?0:1;});if(e2<bestE){bestE=e2;bestS=sch;}}});
+   if(bestS)missing.forEach(function(k){var w=bestS[k],pick=null,pe=0.08;
+    runs.forEach(function(r){var others=Object.keys(out.domains).filter(function(o){return out.domains[o]===r.c;}).reduce(function(x,o){return x+bestS[o];},0);var e=Math.abs(r.f-(w+others));if(e<pe){pe=e;pick=r;}});
+    if(pick)out.domains[k]=pick.c;});
+  }
  }
  /* 2. task bars: color to the right of each "Task n" label, grouped under the latest domain heading */
  var heads=labels.filter(function(l){return /^(people|process|business\s*environment)\s*:/i.test(l.t);}).map(function(l){return {k:/^people/i.test(l.t)?'people':/^process/i.test(l.t)?'process':'be',y:l.y};});
@@ -460,42 +477,51 @@ function readChart(canvas,labels){
  return out;
 }
 function mergeChart(acc,ch,off){Object.keys(ch.domains).forEach(function(k){if(!acc.domains[k])acc.domains[k]=ch.domains[k];});Object.keys(ch.tasks).forEach(function(k){acc.tasks[k]=ch.tasks[k];});}
-function pdfRead(file){
- return (window.pdfjsLib?Promise.resolve():loadScript(LIBS.pdf+'pdf.min.js')).then(function(){
-  pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdf+'pdf.worker.min.js';return file.arrayBuffer();
- }).then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(doc){
-  var n=Math.min(doc.numPages,8),texts=[],chart={domains:{},tasks:{}},heads=[];
+function loadPdf(){
+ if(window.pdfjsLib&&window.pdfjsWorker)return Promise.resolve();
+ /* load the PDF engine and its worker code on the page itself, so it works even where background workers are blocked */
+ return loadScript(LIBS.pdf+'pdf.min.js').then(function(){return window.pdfjsWorker?null:loadScript(LIBS.pdf+'pdf.worker.min.js');}).then(function(){pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdf+'pdf.worker.min.js';});
+}
+function pdfRead(file,onp){
+ return loadPdf().then(function(){return file.arrayBuffer();}).then(function(buf){return pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;}).then(function(doc){
+  var n=Math.min(doc.numPages,8),texts=[],chart={domains:{},tasks:{}},heads=[],ocrPages=0;
   var chain=Promise.resolve();
   for(var i=1;i<=n;i++)(function(i){chain=chain.then(function(){return doc.getPage(i);}).then(function(pg){
-   var vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+   var base=pg.getViewport({scale:1}),sc=Math.min(4,Math.max(2,2400/base.width)),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
    return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){return pg.getTextContent();}).then(function(tc){
-    texts.push(tc.items.map(function(it){return it.str;}).join(' '));
-    var labels=[];tc.items.forEach(function(it){if(!it.str.trim())return;var p=vp.convertToViewportPoint(it.transform[4],it.transform[5]);var h=(it.height||10)*2,w=(it.width||it.str.length*5)*2;labels.push({t:it.str.trim(),x:p[0],y:p[1]-h,w:w,h:h});});
-    /* carry the last domain heading onto the next page */
-    labels=heads.concat(labels);
-    var ch=readChart(cv,labels);mergeChart(chart,ch);
+    var txt=tc.items.map(function(it){return it.str;}).join(' ');
+    var labels=[];tc.items.forEach(function(it){if(!it.str.trim())return;var p=vp.convertToViewportPoint(it.transform[4],it.transform[5]);var h=(it.height||10)*sc,w=(it.width||it.str.length*5)*sc;labels.push({t:it.str.trim(),x:p[0],y:p[1]-h,w:w,h:h});});
+    /* a page that is only a picture (scan, phone "Save as PDF"): read it like a screenshot */
+    var need=txt.replace(/\s+/g,'').length<40&&i<=4;
+    return (need?(ocrPages++,ocrCanvas(cv,onp).then(function(o){return {txt:o.text,labels:o.labels};})):Promise.resolve({txt:txt,labels:labels}));
+   }).then(function(r){
+    texts.push(r.txt);
+    var labels=heads.concat(r.labels);
+    mergeChart(chart,readChart(cv,labels));
     var hs=labels.filter(function(l){return /^(people|process|business\s*environment)\s*:/i.test(l.t);});if(hs.length){var last=hs[hs.length-1];heads=[{t:last.t,x:0,y:-1,w:0,h:0}];}
+    cv.width=cv.height=0;
    });});})(i);
-  return chain.then(function(){return {text:texts.join('\n'),chart:chart};});
+  return chain.then(function(){return {text:texts.join('\n'),chart:chart,how:ocrPages?'pdf-ocr':'pdf',pages:doc.numPages};});
  });
 }
+function loadTess(){return window.Tesseract?Promise.resolve():loadScript(LIBS.tess);}
+function ocrCanvas(cv,onp){
+ return loadTess().then(function(){return Tesseract.recognize(cv,'eng',Object.assign({},{logger:function(m){if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100));}},LIBS.tessOpts||{}));}).then(function(r){
+  var data=r.data,labels=[];
+  (data.lines||[]).forEach(function(ln){var ws=ln.words||[];ws.forEach(function(w,i){var t=w.text;if(/^task$/i.test(t)&&ws[i+1])t='Task '+ws[i+1].text;if(/^business/i.test(t)&&ws[i+1]&&/^environment/i.test(ws[i+1].text))t='Business Environment'+(/:/.test(ws[i+1].text)?':':'');labels.push({t:t,x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0});});});
+  return {text:data.text||'',labels:labels};
+ });
+}
+function enlarge(src,w,h){var k=Math.min(4,Math.max(1,2400/Math.max(w,1))),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);var cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(src,0,0,cv.width,cv.height);return cv;}
 function imageRead(file,onp){
- return (window.Tesseract?Promise.resolve():loadScript(LIBS.tess)).then(function(){
-  return createImageBitmap(file);
- }).then(function(bmp){
-  /* small screenshots: enlarge so the tiny chart labels can be read */
-  var k=Math.min(4,Math.max(1,2400/Math.max(bmp.width,1))),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
-  var cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(bmp,0,0,cv.width,cv.height);
-  return Tesseract.recognize(cv,'eng',Object.assign({},{logger:function(m){if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100));}},LIBS.tessOpts||{})).then(function(r){return {data:r.data,cv:cv};});
- }).then(function(r){
-  var data=r.data,cv=r.cv;
-  var labels=[];(data.lines||[]).forEach(function(ln){var ws=ln.words||[];ws.forEach(function(w,i){var t=w.text;if(/^task$/i.test(t)&&ws[i+1])t='Task '+ws[i+1].text;if(/^business/i.test(t)&&ws[i+1]&&/^environment/i.test(ws[i+1].text))t='Business Environment'+(/:/.test(ws[i+1].text)?':':'');labels.push({t:t,x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0});});});
-  return {text:data.text,chart:readChart(cv,labels)};
+ return createImageBitmap(file).then(function(bmp){
+  var cv=enlarge(bmp,bmp.width,bmp.height);
+  return ocrCanvas(cv,onp).then(function(o){return {text:o.text,chart:readChart(cv,o.labels),how:'image'};});
  });
 }
 function fileRead(file,onp){
  var n=file.name.toLowerCase();
- if(/pdf/.test(file.type)||/\.pdf$/.test(n))return pdfRead(file);
+ if(/pdf/.test(file.type)||/\.pdf$/.test(n))return pdfRead(file,onp);
  if(/^image\//.test(file.type))return imageRead(file,onp);
  return file.text().then(function(t){return {text:/<html|<body/i.test(t)?t.replace(/<[^>]+>/g,' '):t,chart:{domains:{},tasks:{}}};});
 }
@@ -547,15 +573,15 @@ function openImport(){
  drop.addEventListener('drop',function(ev){if(ev.dataTransfer.files[0])readImport(ev.dataTransfer.files[0]);});
 }
 function readImport(file){
- pendingFile=file;var st=$('#impStatus');st.textContent='Reading '+file.name+'…';
- fileRead(file,function(p){st.textContent='Reading the image… '+p+'%';}).then(function(res){
+ pendingFile=file;var st=$('#impStatus');st.innerHTML='<span class="spin"></span> Reading '+esc(file.name)+'… this can take up to a minute for a scanned page.';
+ fileRead(file,function(p){st.innerHTML='<span class="spin"></span> Reading the page as an image… '+p+'%';}).then(function(res){
   var txt=res.text,d=parseReport(txt,file.name);d.text=String(txt||'').slice(0,4000);
   var ch=res.chart||{domains:{},tasks:{}},nT=0;
   ['people','process','be'].forEach(function(k){if(ch.domains[k]&&!d.domains[k].band){d.domains[k].band=ch.domains[k];d.found++;}});
   Object.keys(ch.tasks).forEach(function(id){var p=id.split(':');if(+p[1]<=ECO_TASKS[p[0]].length){d.tasks[id]=ch.tasks[id];nT++;}});
   if(nT)d.found++;
   importForm(d,d.found?'Here’s what I found. Check every number against your report, fix anything that’s off, then save.':'I couldn’t find scores in that file. Fill them in below — the file will still be kept with this result if you like.');
- }).catch(function(e){st.textContent=(e&&e.message)||'Couldn’t read that file.';importForm(parseReport('',file.name),'I couldn’t read that file automatically. Fill in the scores below.');});
+ }).catch(function(e){var why=(e&&e.message)||String(e);if(window.console)console.error('Above Target import:',e);importForm(parseReport('',file.name),'I couldn’t read that file automatically ('+why+'). Fill in the scores below — and tell us which file it was so we can fix the reader.');});
 }
 function bandSel(id,v){return '<select id="'+id+'"><option value="">—</option>'+BANDS.slice().reverse().map(function(b){return '<option'+(v===b?' selected':'')+'>'+b+'</option>';}).join('')+'</select>';}
 function importForm(d,msg,editId){
