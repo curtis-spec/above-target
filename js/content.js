@@ -263,6 +263,8 @@ var HELP_FAQ=[
  ['How do score bands work?','Above Target, Target, Below Target and Needs Improvement, set at the cut-offs in Customize → Score band cut-offs. They are an estimate; PMI does not publish its passing standard.'],
  ['Can it read my official PMP score report?','Yes. Upload the PDF or a screenshot from Exams → Add a score from elsewhere. PMI shows domain results as colors, so the app reads the chart, then you confirm what it found.'],
  ['What feedback do I get after an exam?','Only the questions you missed, each with what you missed, the signal word, the right step in the Decision Hierarchy, how not to miss it on test day, and where to read in the PMBOK® Guide 8th ed. or the Agile Practice Guide.'],
+ ['Why do my tests get harder?','Every test is drawn at random. Your level (Foundation, Building, Exam level, Above Target) rises with your readiness, and each level adds more hard questions that hinge on the Decision Hierarchy and signal words. In Adaptive practice, questions also get harder after two right in a row.'],
+ ['What question formats are there?','The formats PMI uses: multiple choice, multiple response (choose two or three), matching (drag and drop), pull-down lists (fill in the blank), point-and-click on a chart, and graphic-based questions.'],
  ['Can I add my own questions?','Yes. Customize → Question bank → New question. You can edit or delete any built-in question too.'],
  ['How do I install it?','Settings → Install. On iPhone or iPad, use Safari’s Share button → Add to Home Screen.'],
  ['Does it work offline?','Yes, once it has loaded once (or been installed). Reading screenshots also works offline after the first use.'],

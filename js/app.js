@@ -29,19 +29,7 @@ function libGet(id){return tx('readonly',function(st){return st.get(id);});}
 function materialize(q){if(!q.__gen)return q;var b=q.__gen();return {id:q.id+'-'+uid(),base:q.id,domain:q.domain,task:q.task,type:q.type,patterns:q.patterns,mnemonic:q.mnemonic,prompt:b.prompt,choices:b.choices,correct:b.correct,explain:b.explain};}
 function withVariant(q){if(q.variants&&q.variants.length&&Math.random()<.5){var v=q.variants[Math.floor(Math.random()*q.variants.length)];return {id:q.id,domain:q.domain,task:q.task,type:q.type,patterns:q.patterns,mnemonic:q.mnemonic,prompt:v.prompt,choices:v.choices,correct:v.correct,explain:v.explain};}return q;}
 function shuffleChoices(q){var idx=shuffle(q.choices.map(function(_,i){return i;}));var o={};for(var k in q)o[k]=q[k];o.choices=idx.map(function(i){return q.choices[i];});o.correct=idx.indexOf(q.correct);return o;}
-function prep(q){return shuffleChoices(withVariant(materialize(q)));}
 function byDomain(d){return QUESTIONS.filter(function(q){return q.domain===d;});}
-function buildExam(n){
- var out=[],used={};
- ['people','process','be'].forEach(function(d){
-  var want=Math.round(n*DOMAINS[d].weight/100);
-  var statics=shuffle(byDomain(d).filter(function(q){return !q.__gen;}));
-  var gens=byDomain(d).filter(function(q){return q.__gen;});
-  for(var i=0;i<want;i++){var q=statics[i]||(gens.length?gens[i%gens.length]:statics[i%statics.length]);out.push(prep(q));}
- });
- while(out.length>n)out.pop();
- return shuffle(out);
-}
 function taskNo(q){var tasks=ECO_TASKS[q.domain]||[];var m=String(q.task||'').match(/Task (\d+)/);return m?parseInt(m[1],10):0;}
 
 /* ---------------- coaching ---------------- */
@@ -63,33 +51,9 @@ function signalOf(p){p=String(p||'');
  if(/\bBEST\b/.test(p)||/best (approach|response|fits|way|reflects)/i.test(p))return 'BEST';
  return '';}
 function coachFor(q){var c=null;(q.patterns||[]).some(function(p){if(PATTERN_COACH[p]){c=PATTERN_COACH[p];return true;}return false;});return c;}
-function coachHtml(q,chosen){
- var c=coachFor(q),sig=signalOf(q.prompt),sigObj=SIGNALS.filter(function(s){return s.w===sig;})[0];
- var cR=q.type==='situational'?rungOf(q.choices[q.correct]):null,yR=(q.type==='situational'&&chosen!=null)?rungOf(q.choices[chosen]):null;
- var situ=cR!=null&&(cR!==2||(yR!=null&&yR!==2));
- var h='<div class="coach">';
- h+='<div class="cb"><span class="l">What you missed</span><p>'+(chosen!=null&&chosen!==q.correct?'You chose <b>'+esc(q.choices[chosen])+'</b>. ':'')+'The answer is <b>'+esc(q.choices[q.correct])+'</b>.</p><p class="dim">'+esc(q.explain)+'</p></div>';
- h+='<div class="cb"><span class="l">Signal word</span><p>'+(sig?'<span class="chip red">'+sig+'</span> '+esc(sigObj?sigObj.d:''):'No signal word in this stem: read it as “what should a project manager do here?”')+'</p></div>';
- if(situ){
-  h+='<div class="cb"><span class="l">Decision Hierarchy</span><div class="rungs">'+LADDER.map(function(r,i){var cls=(i===cR?' best':'')+(yR===i&&yR!==cR?' you':'');return '<span class="rg'+cls+'">'+(i+1)+' '+r.n+(i===cR?' ✓':'')+(yR===i&&yR!==cR?' ← you':'')+'</span>';}).join('')+'</div>';
-  h+='<p>'+(yR===-1?'Your pick took no action. Something always happens next, so options to wait or ignore are almost never right. ':'')+(cR!=null&&cR>=0?'The right answer sits on <b>'+LADDER[cR].n+'</b>: '+esc(LADDER[cR].q)+' ':'')+(yR!=null&&yR>=0&&yR!==cR?'Your pick jumped to <b>'+LADDER[yR].n+'</b>. '+esc(LADDER[yR].not):'')+'</p>';
-  if(c&&c.flow&&FLOWS[c.flow])h+='<button class="btn sm" data-flow="'+c.flow+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button>';
-  h+='</div>';
- } else if(c&&c.flow&&FLOWS[c.flow]){h+='<div class="cb"><span class="l">Decision flow</span><button class="btn sm" data-flow="'+c.flow+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button></div>';}
- h+='<div class="cb"><span class="l">How not to miss it on test day</span><p>'+(c?'<b>Look for:</b> '+esc(c.look)+'<br><b>Rule:</b> '+esc(c.rule):'')+(q.mnemonic?'<br><b>Remember:</b> '+esc(q.mnemonic):'')+'</p></div>';
- if(c&&(c.pm||c.apg))h+='<div class="cb"><span class="l">Where to read more</span><ul>'+(c.pm?'<li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li>':'')+(c.apg?'<li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li>':'')+'</ul><button class="btn sm ghost" data-go="library">Open My Library</button></div>';
- return h+'</div>';
-}
-
 /* ---------------- scoring ---------------- */
 function col(c){return /^#[0-9a-fA-F]{3,8}$/.test(String(c))?c:'#888888';}
 function bandOf(p){if(p==null)return null;return p>=BAND_CUTS.above?'Above Target':p>=BAND_CUTS.target?'Target':p>=BAND_CUTS.below?'Below Target':'Needs Improvement';}
-function score(items){
- var dom={},task={},c=0;
- items.forEach(function(it){var ok=it.chosen===it.correct;if(ok)c++;var d=dom[it.domain]||(dom[it.domain]={c:0,t:0});d.t++;if(ok)d.c++;var k=it.domain+':'+it.taskNo;var t=task[k]||(task[k]={c:0,t:0});t.t++;if(ok)t.c++;});
- var pct=items.length?Math.round(c/items.length*100):0;
- return {c:c,t:items.length,pct:pct,dom:dom,task:task,band:bandOf(pct)};
-}
 function donut(sc){
  var cx=210,cy=130,r=100,a0=-Math.PI/2,g='';
  ['people','process','be'].forEach(function(k){var w=DOMAINS[k].weight/100,a1=a0+w*2*Math.PI,large=w>.5?1:0;
@@ -102,7 +66,7 @@ function donut(sc){
  return '<svg viewBox="0 0 420 260" class="donut" role="img" aria-label="Domain breakdown">'+g+'<circle cx="'+cx+'" cy="'+cy+'" r="52" fill="var(--surface)"/><text x="'+cx+'" y="'+(cy+2)+'" text-anchor="middle" class="dc">'+sc.pct+'%</text><text x="'+cx+'" y="'+(cy+22)+'" text-anchor="middle" class="ds">'+sc.c+' / '+sc.t+'</text></svg>';
 }
 function reportHtml(att){
- var sc=score(att.items),missed=att.items.filter(function(it){return it.chosen!==it.correct;});
+ var sc=score(att.items),missed=att.items.filter(function(it){return !isCorrect(it,it.chosen);});
  var pass=['Target','Above Target'].indexOf(sc.band)>=0;
  var h='<div class="report">';
  h+='<div class="rhead"><div><span class="eyebrow">'+esc(att.title)+' · '+fmtDate(att.date)+'</span><h2>Your score report</h2></div><div class="verdict '+(pass?'ok':'no')+'"><small>Estimated result</small><b>'+(pass?'On track to pass':'Not yet')+'</b><span>Overall: '+sc.band+'</span></div></div>';
@@ -113,19 +77,10 @@ function reportHtml(att){
    return '<div class="rt"><span class="tn">Task '+(i+1)+'<small>'+esc(nm)+'</small></span><span class="tb">'+(p==null?'':'<i style="width:'+Math.max(4,p)+'%;background:'+BAND_COLORS[b]+'"></i>')+'</span><span class="tv">'+(p==null?'<em class="nt" title="Not tested">—</em>':t.c+'/'+t.t)+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
  h+='<p class="fine">Bands are a self-study estimate (Above Target ≥ '+BAND_CUTS.above+'%, Target ≥ '+BAND_CUTS.target+'%, Below Target ≥ '+BAND_CUTS.below+'%). PMI does not publish its passing standard, and this is not an official score.</p>';
  h+='<div class="missed"><h3>'+(missed.length?'Review the '+missed.length+' you missed':'Clean sheet — nothing to review')+'</h3>';
- missed.forEach(function(it,i){h+='<details class="mq"'+(i===0?' open':'')+'><summary><span class="chip">'+DOMAINS[it.domain].label+' · Task '+it.taskNo+'</span>'+esc(it.prompt)+'</summary>'+coachHtml(it,it.chosen)+'</details>';});
+ missed.forEach(function(it,i){h+='<details class="mq"'+(i===0?' open':'')+'><summary><span class="chip">'+DOMAINS[it.domain].label+' · Task '+it.taskNo+'</span>'+(it.format&&it.format!=='single'?'<span class="chip red">'+FORMAT_LABELS[it.format]+'</span>':'')+esc(promptText(it))+'</summary>'+(it.graphic?'<div class="qgw">'+graphicSvg(it,it.chosen,true)+'</div>':'')+coachHtml(it,it.chosen)+'</details>';});
  h+='</div></div>';
  return h;
 }
-function recordAttempt(kind,title,qs,answers){
- var items=qs.map(function(q,i){return {qid:q.base||q.id,domain:q.domain,task:q.task,taskNo:taskNo(q),type:q.type,prompt:q.prompt,choices:q.choices,correct:q.correct,chosen:answers[i]==null?null:answers[i],explain:q.explain,patterns:q.patterns,mnemonic:q.mnemonic};});
- var att={id:uid(),kind:kind,title:title,date:new Date().toISOString(),items:items};
- S.attempts.push(att);if(S.attempts.length>60)S.attempts.shift();
- items.forEach(function(it){S.log.push({d:it.domain,t:it.taskNo,ok:it.chosen===it.correct,p:it.patterns,at:att.date});});
- if(S.log.length>3000)S.log=S.log.slice(-3000);
- save();return att;
-}
-
 /* ---------------- shell ---------------- */
 var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
 var current='dashboard';
@@ -238,37 +193,15 @@ function walkFlow(k){
 var run=null;
 function rExams(){
  if(run&&!run.done){drawRun();return;}
- var h='<div class="examgrid">'+Object.keys(EXAM_TYPES).map(function(k){var e=EXAM_TYPES[k];return '<div class="card exam"><span class="eyebrow">'+e.n+' questions · '+e.min+' min</span><h3>'+e.t+'</h3><p>'+e.d+'</p><label class="tog"><input type="checkbox" id="tm-'+k+'" checked> Timed</label><button class="btn primary" data-start="'+k+'">Start</button></div>';}).join('')+'</div>';
+ var L=userLevel();
+ var h='<div class="card lvl"><div class="lvlb">'+[1,2,3,4].map(function(n){return '<i class="'+(n<=L.n?'on':'')+'"></i>';}).join('')+'</div><div><span class="eyebrow">Your difficulty level</span><h3>Level '+L.n+' · '+esc(L.name)+'</h3><p class="dim">Every exam is drawn at random, with PMI’s mix of question formats. As your scores rise, more questions are hard ones built around the Decision Hierarchy and signal words. Questions you’ve seen recently are held back.</p></div></div>';
+ h+='<div class="examgrid">'+Object.keys(EXAM_TYPES).map(function(k){var e=EXAM_TYPES[k];return '<div class="card exam"><span class="eyebrow">'+e.n+' questions · '+e.min+' min</span><h3>'+e.t+'</h3><p>'+e.d+'</p><label class="tog"><input type="checkbox" id="tm-'+k+'" checked> Timed</label><button class="btn primary" data-start="'+k+'">Start</button></div>';}).join('')+'</div>';
  var ims=imports().slice().reverse();
  h+='<div class="card" data-tour="import"><span class="eyebrow">Scores from elsewhere</span><h3>Add your other results</h3><p class="dim">Upload a score report from another site’s mock exam, a course assessment, or your official PMP result. Above Target reads it, scores it in the same PMI format, and adds it to your readiness.</p><div class="row"><button class="btn primary" data-impopen>Upload a score report</button><button class="btn" data-impmanual>Enter scores by hand</button></div>'+(ims.length?'<div class="reps" style="margin-top:14px">'+ims.map(function(im){var ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(im.date+'T12:00:00')+' · '+impKindLabel(im.kind)+'</small></span></button>';}).join('')+'</div>':'')+'</div>';
  h+='<div class="card" data-tour="how"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the hierarchy step, what to look for next time and where to read more.</p></div>';
  $('#p-exams').innerHTML=h;
 }
-function startExam(kind){
- if(kind==='weak'){var st=stats();var pats=st.weak.map(function(w){return w.k;});var pool=QUESTIONS.filter(function(q){return (q.patterns||[]).some(function(p){return pats.indexOf(p)>=0;});});startRun('practice','Pattern drill',shuffle(pool).slice(0,15).map(prep),null,true);return;}
- var e=EXAM_TYPES[kind];if(!e)return;var timed=$('#tm-'+kind)?$('#tm-'+kind).checked:true;
- startRun(kind==='diagnostic'?'diagnostic':'mock',e.t,buildExam(e.n),timed?e.min*60:null,false);
-}
-function startRun(kind,title,qs,secs,instant){
- run={kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{}};
- go(instant?'practice':'exams');
- if(secs){clearInterval(run.timer);run.timer=setInterval(function(){if(!run||run.done)return;run.left--;var t=$('#clock');if(t)t.textContent=clock(run.left);if(run.left<=0){toast('Time’s up — submitting.');submitRun();}},1000);}
-}
 function clock(s){s=Math.max(0,s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
-function drawRun(){
- var r=run,q=r.qs[r.i],panel=$(r.instant?'#p-practice':'#p-exams');
- var answered=r.ans.filter(function(a){return a!=null;}).length;
- var h='<div class="runbar"><div><span class="eyebrow">'+esc(r.title)+'</span><b>Question '+(r.i+1)+' of '+r.qs.length+'</b></div>'+(r.secs?'<div class="clock" id="clock">'+clock(r.left)+'</div>':'')+'<button class="btn sm ghost" data-quit>Quit</button></div>';
- h+='<div class="prog"><i style="width:'+(answered/r.qs.length*100)+'%"></i></div>';
- h+='<div class="card qcard"><div class="qmeta"><span class="chip">'+esc(DOMAINS[q.domain].label)+'</span><span class="chip ghost">'+esc(q.task.replace(/^Task \d+ — /,''))+'</span></div><p class="qp">'+esc(q.prompt)+'</p><div class="opts">'+q.choices.map(function(c,i){
-  var cls='';if(r.instant&&r.shown[r.i]){if(i===q.correct)cls=' right';else if(i===r.ans[r.i])cls=' wrong';}else if(r.ans[r.i]===i)cls=' sel';
-  return '<button class="opt'+cls+'" data-opt="'+i+'"><b>'+'ABCD'[i]+'</b><span>'+esc(c)+'</span></button>';}).join('')+'</div>';
- if(r.instant&&r.shown[r.i]){h+=r.ans[r.i]===q.correct?'<div class="good"><b>Correct.</b> '+esc(q.explain)+(q.mnemonic?'<br><small>'+esc(q.mnemonic)+'</small>':'')+'</div>':coachHtml(q,r.ans[r.i]);}
- h+='</div>';
- h+='<div class="runnav"><button class="btn" data-prev '+(r.i===0?'disabled':'')+'>← Back</button>'+(r.instant?'':'<button class="btn ghost" data-flag>'+(r.flag[r.i]?'★ Flagged':'☆ Flag')+'</button>')+(r.i<r.qs.length-1?'<button class="btn primary" data-next>Next →</button>':'')+'<button class="btn '+(r.i===r.qs.length-1?'primary':'')+'" data-submit>'+(r.instant?'Score this round':'Submit exam')+'</button></div>';
- if(!r.instant)h+='<div class="dots">'+r.qs.map(function(_,i){return '<button class="dot'+(r.ans[i]!=null?' a':'')+(r.flag[i]?' f':'')+(i===r.i?' c':'')+'" data-jump="'+i+'">'+(i+1)+'</button>';}).join('')+'</div>';
- panel.innerHTML=h;
-}
 function submitRun(){
  var r=run;if(!r||r.done)return;
  var un=r.ans.filter(function(a){return a==null;}).length;
@@ -281,23 +214,6 @@ function showReport(id){var a=S.attempts.filter(function(x){return x.id===id;})[
 
 /* ---------------- practice ---------------- */
 var pf={domain:'all',type:'all',n:10};
-function rPractice(){
- if(run&&!run.done&&run.instant){drawRun();return;}
- var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice with instant coaching</h2><p class="dim">Every answer is checked as you go. Miss one and you get the full breakdown on the spot. Score the round at any time for a report.</p><div class="filters">';
- h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
- h+='<label>Type<select id="pfT">'+[['all','All types'],['situational','Situational'],['knowledge','Knowledge'],['formula','Formulas']].map(function(o){return '<option value="'+o[0]+'"'+(pf.type===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
- h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
- h+='<button class="btn primary" data-practice>Start round</button></div></div>';
- h+='<div class="card"><span class="eyebrow">By ECO task</span><div class="taskpick">'+Object.keys(ECO_TASKS).map(function(d){return '<div><h4>'+DOMAINS[d].label+'</h4>'+ECO_TASKS[d].map(function(t,i){var n=QUESTIONS.filter(function(q){return q.domain===d&&taskNo(q)===i+1;}).length;return n?'<button class="tp" data-task="'+d+':'+(i+1)+'"><span>'+(i+1)+'. '+esc(t)+'</span><small>'+n+'</small></button>':'';}).join('')+'</div>';}).join('')+'</div></div>';
- $('#p-practice').innerHTML=h;
-}
-function startPractice(task){
- var pool=QUESTIONS.filter(function(q){if(task){var p=task.split(':');return q.domain===p[0]&&taskNo(q)===+p[1];}return (pf.domain==='all'||q.domain===pf.domain)&&(pf.type==='all'||q.type===pf.type);});
- if(!pool.length){toast('No questions match those filters.');return;}
- var picks=shuffle(pool).slice(0,task?Math.min(pool.length,15):pf.n);
- startRun('practice',task?'Task drill':'Practice round',picks.map(prep),null,true);
-}
-
 /* ---------------- flashcards ---------------- */
 var fdeck='terms',fi=0,fflip=false;
 function deck(){
@@ -730,6 +646,8 @@ function drawQEditor(){
  var fd=$('#qfDomain');if(fd)fd.onchange=function(){var t=$('#qfTask');t.innerHTML=ECO_TASKS[fd.value].map(function(n,i){return '<option>Task '+(i+1)+' — '+esc(n)+'</option>';}).join('');};
 }
 function qFormHtml(q){
+ if(q&&(q.format&&q.format!=='single'||q.graphic)&&!q.__gen){var cp={};['domain','task','type','format','difficulty','prompt','choices','correct','pick','left','right','blanks','graphic','zones','explain','mnemonic','patterns'].forEach(function(k){if(q[k]!==undefined)cp[k]=q[k];});
+  return '<div class="card edform"><span class="eyebrow">Edit question · '+esc(FORMAT_LABELS[fmtOf(q)])+'</span><p class="fine">This question uses the '+esc(FORMAT_LABELS[fmtOf(q)])+' format, so it is edited as structured text. Keep the same fields; “correct” uses positions counted from 0.</p><label class="fld"><textarea id="qfJson" rows="16" class="mono">'+esc(JSON.stringify(cp,null,1))+'</textarea></label><div class="row"><button class="btn primary" data-qsavejson="'+esc(q.id)+'">Save question</button><button class="btn ghost" data-edcancel>Close</button></div></div>';}
  var gen=q&&q.__gen;var x=q&&!gen?q:{domain:q?q.domain:'people',task:q?q.task:'',type:q?q.type:'situational',prompt:'',choices:['','','',''],correct:0,explain:'',mnemonic:q?q.mnemonic||'':'',patterns:q?q.patterns||[]:[]};
  var h='<div class="card edform"><span class="eyebrow">'+(q?'Edit question':'New question')+'</span>'+(gen?'<p class="fine">This is an auto-generated question whose numbers change each time. Saving here replaces it with one fixed question.</p>':'');
  h+='<div class="iform"><label class="fld">Domain<select id="qfDomain">'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(x.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
@@ -779,6 +697,7 @@ function extraClick(t,ds){
  if(ds.qedit){edItem=ds.qedit;drawQEditor();var f2=$('.edform');if(f2)f2.scrollIntoView({behavior:'smooth',block:'start'});return true;}
  if('qnew' in ds){edItem='__new';drawQEditor();var f3=$('.edform');if(f3)f3.scrollIntoView({behavior:'smooth',block:'start'});return true;}
  if(ds.qsave){qSave(ds.qsave);return true;}
+ if(ds.qsavejson){var nq;try{nq=JSON.parse($('#qfJson').value);}catch(er){toast('Check the text: '+er.message);return true;}var o=qEdits(),id=ds.qsavejson,ad=o.added.filter(function(x){return x.id===id;})[0];if(ad)Object.assign(ad,nq);else o.edits[id]=nq;saveOverrides();applyQuestionEdits();edItem=null;toast('Question saved');drawQEditor();return true;}
  if(ds.qdel){qDelete(ds.qdel);return true;}
  return false;
 }
@@ -889,7 +808,7 @@ function searchIndex(){
  GLOSSARY.forEach(function(x){var ex=acronymsIn(x[0]).map(function(y){return y.x;}).join(', ');r.push({g:'Formulas & terms',t:x[0]+(ex?' ('+ex+')':''),s:x[1],h:'formula term glossary '+x[0]+' '+ex+' '+x[1],run:mt('','glossary')});});
  Object.keys(ACRONYMS).forEach(function(k){if(!GLOSSARY.some(function(g){return g[0]===k;}))r.push({g:'Acronyms',t:k+' ('+ACRONYMS[k]+')',h:'acronym '+k+' '+ACRONYMS[k],run:function(){fdeck='terms';go('flashcards');}});});
  Object.keys(ECO_TASKS).forEach(function(d){ECO_TASKS[d].forEach(function(t,i){r.push({g:'Practice a task',t:DOMAINS[d].label+' Task '+(i+1)+': '+t,h:'eco task '+t+' '+DOMAINS[d].label,run:function(){go('practice');startPractice(d+':'+(i+1));}});});});
- QUESTIONS.forEach(function(q){if(q.__gen)return;r.push({g:'Questions',t:q.prompt.slice(0,90)+(q.prompt.length>90?'…':''),s:DOMAINS[q.domain].label,h:q.prompt+' '+q.choices.join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
+ QUESTIONS.forEach(function(q){if(q.__gen)return;var pt=promptText(q);r.push({g:'Questions',t:pt.slice(0,90)+(pt.length>90?'…':''),s:DOMAINS[q.domain].label+(q.format?' · '+FORMAT_LABELS[fmtOf(q)]:''),h:pt+' '+(q.choices||q.left||[]).join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
  TOUR.forEach(function(x,i){r.push({g:'Help',t:x.t,s:x.d,h:'help how '+x.t+' '+x.d,run:function(){startTour(i);}});});
  HELP_FAQ.forEach(function(x){r.push({g:'Help',t:x[0],s:x[1],h:'faq help '+x[0]+' '+x[1],run:function(){openHelp();}});});
  return r;
@@ -919,6 +838,220 @@ function helpClick(t,ds){
  return false;
 }
 
+/* ================= Exam engine v2: adaptive, randomized, PMI question formats ================= */
+var FORMAT_LABELS={single:'Multiple choice',multi:'Multiple response',match:'Matching',dropdown:'Pull-down list',hotspot:'Point and click',graphic:'Graphic'};
+function fmtOf(q){return q.format||(q.graphic?'graphic':'single');}
+function same(a,b){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+function isCorrect(q,a){if(a==null)return false;var f=fmtOf(q);
+ if(f==='multi')return Array.isArray(a)&&same(a.slice().sort(),q.correct.slice().sort());
+ if(f==='match'||f==='dropdown')return same(a,q.correct);
+ return a===q.correct;}
+function answered(q,a){var f=fmtOf(q);if(a==null)return false;if(f==='multi')return a.length===q.pick;if(f==='match'||f==='dropdown')return a.every(function(x){return x!=null&&x!==-1;});return true;}
+/* randomize answers without changing what is right */
+function prep(q){
+ q=withVariant(materialize(q));var o={};for(var k in q)o[k]=q[k];var f=fmtOf(q);
+ if(f==='single'||f==='graphic'){if(q.choices&&!q.graphic){var idx=shuffle(q.choices.map(function(_,i){return i;}));o.choices=idx.map(function(i){return q.choices[i];});o.correct=idx.indexOf(q.correct);}}
+ else if(f==='multi'){var ix=shuffle(q.choices.map(function(_,i){return i;}));o.choices=ix.map(function(i){return q.choices[i];});o.correct=q.correct.map(function(c){return ix.indexOf(c);}).sort();}
+ else if(f==='match'){var ri=shuffle(q.right.map(function(_,i){return i;}));o.right=ri.map(function(i){return q.right[i];});o.correct=q.correct.map(function(c){return ri.indexOf(c);});var li=shuffle(q.left.map(function(_,i){return i;}));o.left=li.map(function(i){return q.left[i];});o.correct=li.map(function(i){return o.correct[i];});}
+ else if(f==='dropdown'){o.blanks=q.blanks.map(function(b){var bi=shuffle(b.o.map(function(_,i){return i;}));return {o:bi.map(function(i){return b.o[i];}),c:bi.indexOf(b.c)};});o.correct=o.blanks.map(function(b){return b.c;});}
+ return o;
+}
+/* difficulty level from your blended readiness: higher scores → harder tests */
+var LEVELS=[
+ {n:1,name:'Foundation',min:0,mix:{1:.55,2:.35,3:.10}},
+ {n:2,name:'Building',min:55,mix:{1:.30,2:.45,3:.25}},
+ {n:3,name:'Exam level',min:68,mix:{1:.12,2:.40,3:.48}},
+ {n:4,name:'Above Target',min:78,mix:{1:.05,2:.25,3:.70}}
+];
+function userLevel(){var st=stats(),p=st.overall;if(p==null){var a=st.acc;p=a==null?null:a;}if(p==null)return LEVELS[1];var L=LEVELS[0];LEVELS.forEach(function(l){if(p>=l.min)L=l;});return L;}
+function recency(id){var t=S.seen&&S.seen[id];if(!t)return 1;var days=(Date.now()-t)/864e5;return days<1?.12:days<3?.3:days<7?.55:.85;}
+/* weighted random pick without replacement: favors your level's difficulty mix and questions you haven't seen lately */
+function pickWeighted(pool,n,mix){
+ return pool.map(function(q){var w=(mix[q.difficulty||1]||.1)*recency(q.base||q.id);return {q:q,k:Math.pow(Math.random(),1/Math.max(w,1e-4))};}).sort(function(a,b){return b.k-a.k;}).slice(0,n).map(function(x){return x.q;});
+}
+function buildExam(n,mix){
+ mix=mix||userLevel().mix;var out=[];
+ ['people','process','be'].forEach(function(d){
+  var want=Math.round(n*DOMAINS[d].weight/100),pool=QUESTIONS.filter(function(q){return q.domain===d;});
+  var got=pickWeighted(pool,Math.min(want,pool.length),mix);
+  while(got.length<want){var extra=pickWeighted(pool.filter(function(q){return q.__gen||q.variants;}).concat(pool),want-got.length,mix);got=got.concat(extra);}
+  out=out.concat(got.slice(0,want).map(prep));
+ });
+ while(out.length>n)out.pop();
+ return shuffle(out);
+}
+function startExam(kind){
+ if(kind==='weak'){var st=stats();var pats=st.weak.map(function(w){return w.k;});var pool=QUESTIONS.filter(function(q){return (q.patterns||[]).some(function(p){return pats.indexOf(p)>=0;});});startRun('practice','Pattern drill',pickWeighted(pool,15,userLevel().mix).map(prep),null,true,pool);return;}
+ var e=EXAM_TYPES[kind];if(!e)return;var timed=$('#tm-'+kind)?$('#tm-'+kind).checked:true;
+ startRun(kind==='diagnostic'?'diagnostic':'mock',e.t,buildExam(e.n,kind==='diagnostic'?LEVELS[1].mix:null),timed?e.min*60:null,false);
+}
+function startRun(kind,title,qs,secs,instant,pool){
+ run={kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{},pool:pool||null,streak:0,level:userLevel().n};
+ go(instant?'practice':'exams');
+ if(secs){clearInterval(run.timer);run.timer=setInterval(function(){if(!run||run.done)return;run.left--;var t=$('#clock');if(t)t.textContent=clock(run.left);if(run.left<=0){toast('Time’s up — submitting.');submitRun();}},1000);}
+}
+/* in practice, the next question gets harder after two right in a row and easier after two misses */
+function adaptNext(ok){
+ var r=run;if(!r||!r.instant||!r.pool)return;
+ r.streak=ok?Math.max(1,r.streak+1):Math.min(-1,r.streak-1);
+ var j=r.i+1;if(j>=r.qs.length||r.ans[j]!=null)return;
+ var cur=r.qs[r.i].difficulty||1,target=r.streak>=2?Math.min(3,cur+1):r.streak<=-2?Math.max(1,cur-1):null;if(target==null)return;
+ var used={};r.qs.forEach(function(q){used[q.base||q.id]=1;});
+ var cand=r.pool.filter(function(q){return (q.difficulty||1)===target&&!used[q.id];});
+ if(cand.length){var mix={};mix[target]=1;r.qs[j]=prep(pickWeighted(cand,1,mix)[0]);r.adapted=(r.adapted||0)+1;}
+}
+/* ---- graphics for graphic-based and point-and-click questions (built from data, never from markup) ---- */
+function graphicSvg(q,sel,reveal){
+ var g=q.graphic||{},W=520,H=300,s='',zones=[];var pick=function(i){return (sel===i?' sel':'')+(reveal&&i===q.correct?' ok':'')+(reveal&&sel===i&&i!==q.correct?' bad':'');};
+ if(g.kind==='burndown'){var L=50,T=20,R=500,B=260,mx=g.total,n=g.days;var X=function(d){return L+(R-L)*d/n;},Y=function(v){return B-(B-T)*v/mx;};
+  s+='<line x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'" class="ax"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+B+'" class="ax"/>';
+  for(var d=0;d<=n;d++)s+='<text x="'+X(d)+'" y="'+(B+18)+'" class="gt" text-anchor="middle">'+d+'</text>';
+  s+='<text x="'+((L+R)/2)+'" y="'+(H-2)+'" class="gt" text-anchor="middle">Sprint day</text><text x="14" y="'+((T+B)/2)+'" class="gt" transform="rotate(-90 14 '+((T+B)/2)+')" text-anchor="middle">Work remaining (points)</text>';
+  s+='<line x1="'+X(0)+'" y1="'+Y(mx)+'" x2="'+X(n)+'" y2="'+Y(0)+'" class="ideal"/>';
+  s+='<polyline points="'+g.actual.map(function(v,i){return X(i)+','+Y(v);}).join(' ')+'" class="act"/>';
+  g.actual.forEach(function(v,i){zones.push(i);s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="9" class="hz'+pick(i)+'" data-hz="'+i+'"><title>Day '+i+': '+v+' points</title></circle>';});
+  s+='<text x="'+(R-4)+'" y="'+(T+12)+'" class="gt" text-anchor="end">— ideal · ● actual</text>';}
+ else if(g.kind==='pimatrix'){var L2=70,T2=10,cs=44;s+='<text x="14" y="'+(T2+cs*2.5)+'" class="gt" transform="rotate(-90 14 '+(T2+cs*2.5)+')" text-anchor="middle">Probability →</text>';
+  for(var r=0;r<5;r++)for(var c=0;c<5;c++){var sc=(5-r)*(c+1),fill=sc>=15?'#c91521':sc>=8?'#e8a33d':'#5fb8b0';s+='<rect x="'+(L2+c*cs)+'" y="'+(T2+r*cs)+'" width="'+(cs-2)+'" height="'+(cs-2)+'" rx="5" fill="'+fill+'" opacity=".28"/>';}
+  s+='<text x="'+(L2+cs*2.5)+'" y="'+(T2+cs*5+20)+'" class="gt" text-anchor="middle">Impact →</text>';
+  g.risks.forEach(function(k,i){var cx=L2+k.i*cs+cs/2-1,cy=T2+(4-k.p)*cs+cs/2-1;zones.push(i);s+='<g class="hz'+pick(i)+'" data-hz="'+i+'"><circle cx="'+cx+'" cy="'+cy+'" r="16"/><text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" class="gl">'+esc(k.n)+'</text></g>';});
+  W=360;H=270;}
+ else if(g.kind==='grid2'){var L3=60,T3=10,w=200,h=110;
+  g.cells.forEach(function(t,i){var c=i%2,r=Math.floor(i/2);zones.push(i);s+='<g class="hz'+pick(i)+'" data-hz="'+i+'"><rect x="'+(L3+c*w)+'" y="'+(T3+r*h)+'" width="'+(w-4)+'" height="'+(h-4)+'" rx="10"/><text x="'+(L3+c*w+w/2-2)+'" y="'+(T3+r*h+h/2+2)+'" text-anchor="middle" class="gl2">?</text></g>';});
+  s+='<text x="'+(L3+w)+'" y="'+(T3+2*h+20)+'" class="gt" text-anchor="middle">'+esc(g.x)+' (low → high)</text><text x="22" y="'+(T3+h)+'" class="gt" transform="rotate(-90 22 '+(T3+h)+')" text-anchor="middle">'+esc(g.y)+' (low → high)</text>';
+  W=480;H=260;}
+ else if(g.kind==='evm'){var L4=50,T4=20,R4=500,B4=250,mx4=70,n4=g.pv.length-1;var X4=function(d){return L4+(R4-L4)*d/n4;},Y4=function(v){return B4-(B4-T4)*v/mx4;};
+  s+='<line x1="'+L4+'" y1="'+B4+'" x2="'+R4+'" y2="'+B4+'" class="ax"/><line x1="'+L4+'" y1="'+T4+'" x2="'+L4+'" y2="'+B4+'" class="ax"/>';
+  [['pv','PV','#23233c'],['ev','EV','#0b98a5'],['ac','AC','#c91521']].forEach(function(l){s+='<polyline points="'+g[l[0]].map(function(v,i){return X4(i)+','+Y4(v);}).join(' ')+'" fill="none" stroke="'+l[2]+'" stroke-width="3"/><text x="'+(X4(n4)+6)+'" y="'+(Y4(g[l[0]][n4])+4)+'" class="gl3" fill="'+l[2]+'">'+l[1]+' '+g[l[0]][n4]+'</text>';});
+  for(var m=0;m<=n4;m++)s+='<text x="'+X4(m)+'" y="'+(B4+18)+'" class="gt" text-anchor="middle">M'+m+'</text>';
+  s+='<text x="14" y="'+((T4+B4)/2)+'" class="gt" transform="rotate(-90 14 '+((T4+B4)/2)+')" text-anchor="middle">Cost ($K)</text>';W=560;}
+ else if(g.kind==='network'){var pos=g.acts.map(function(a){return {x:40+a[2]*140,y:a[0]==='Start'||a[0]==='End'?130:(a[0]==='A'||a[0]==='C'?70:190)};});
+  g.links.forEach(function(l){var a=pos[l[0]],b=pos[l[1]];s+='<line x1="'+(a.x+50)+'" y1="'+a.y+'" x2="'+(b.x-6)+'" y2="'+b.y+'" class="ax" marker-end="url(#arr)"/>';});
+  g.acts.forEach(function(a,i){var p=pos[i];s+='<rect x="'+(p.x-4)+'" y="'+(p.y-22)+'" width="58" height="44" rx="10" class="nbox"/><text x="'+(p.x+25)+'" y="'+(p.y-3)+'" text-anchor="middle" class="gl">'+esc(a[0])+'</text>'+(a[1]?'<text x="'+(p.x+25)+'" y="'+(p.y+14)+'" text-anchor="middle" class="gt">'+a[1]+' d</text>':'');});
+  s='<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>'+s;W=520;H=260;}
+ return '<svg viewBox="0 0 '+W+' '+H+'" class="qg'+(q.format==='hotspot'?' hot':'')+'" role="img" aria-label="Question graphic">'+s+'</svg>';
+}
+function hotLabel(q,i){var g=q.graphic||{};if(i==null)return '—';if(g.kind==='burndown')return 'Day '+i;if(g.kind==='pimatrix')return g.risks[i]?g.risks[i].n:'—';if(g.kind==='grid2')return g.cells[i];return String(i);}
+function promptText(q){return String(q.prompt||'').replace(/\{(\d+)\}/g,'____');}
+function answerText(q,a){var f=fmtOf(q);if(a==null||(Array.isArray(a)&&!a.length))return 'no answer';
+ if(f==='multi')return a.map(function(i){return q.choices[i];}).join(' + ');
+ if(f==='match')return q.left.map(function(l,i){return l+' → '+(a[i]!=null&&a[i]>=0?q.right[a[i]]:'?');}).join('; ');
+ if(f==='dropdown')return String(q.prompt).replace(/\{(\d+)\}/g,function(_,k){var v=a[+k];return '['+(v!=null&&v>=0?q.blanks[+k].o[v]:'?')+']';});
+ if(f==='hotspot')return hotLabel(q,a);
+ return q.choices[a];}
+/* coaching on a miss, for every format */
+function coachHtml(q,chosen){
+ var f=fmtOf(q),c=coachFor(q),sig=signalOf(q.prompt),sigObj=SIGNALS.filter(function(s){return s.w===sig;})[0];
+ if(!sig&&f==='multi')sig='Choose '+q.pick;
+ var single=(f==='single'||f==='graphic')&&q.type==='situational';
+ var cR=single?rungOf(q.choices[q.correct]):null,yR=(single&&chosen!=null)?rungOf(q.choices[chosen]):null;
+ var situ=cR!=null&&(cR!==2||(yR!=null&&yR!==2));
+ var h='<div class="coach">';
+ var whatMissed;
+ if(f==='match')whatMissed='<ul class="mlist">'+q.left.map(function(l,i){var v=chosen?chosen[i]:null,ok=v===q.correct[i];return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+'<b>'+esc(l)+'</b> → '+esc(q.right[q.correct[i]])+(ok?'':' <span class="dim">(you chose '+esc(v!=null&&v>=0?q.right[v]:'nothing')+')</span>')+'</li>';}).join('')+'</ul>';
+ else if(f==='dropdown')whatMissed='<ul class="mlist">'+q.blanks.map(function(b,i){var v=chosen?chosen[i]:null,ok=v===b.c;return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+'Blank '+(i+1)+': <b>'+esc(b.o[b.c])+'</b>'+(ok?'':' <span class="dim">(you chose '+esc(v!=null&&v>=0?b.o[v]:'nothing')+')</span>')+'</li>';}).join('')+'</ul>';
+ else whatMissed='<p>'+(chosen!=null&&!isCorrect(q,chosen)?'You answered <b>'+esc(answerText(q,chosen))+'</b>. ':'')+'The answer is <b>'+esc(answerText(q,q.correct))+'</b>.</p>';
+ h+='<div class="cb"><span class="l">What you missed</span>'+whatMissed+'<p class="dim">'+esc(q.explain)+'</p></div>';
+ if(f==='multi'){var wrong=(chosen||[]).filter(function(i){return q.correct.indexOf(i)<0;}),missed=q.correct.filter(function(i){return (chosen||[]).indexOf(i)<0;});
+  h+='<div class="cb"><span class="l">Option by option</span><ul>'+missed.map(function(i){var rr=q.type==='situational'?rungOf(q.choices[i]):null;return '<li>✓ You missed <b>'+esc(q.choices[i])+'</b>'+(rr!=null&&rr>=0?' — a '+LADDER[rr].n+' step':'')+'</li>';}).join('')+wrong.map(function(i){var rr=q.type==='situational'?rungOf(q.choices[i]):null;return '<li>✕ <b>'+esc(q.choices[i])+'</b> isn’t one of them'+(rr!=null&&rr>=0?' — it’s a '+LADDER[rr].n+' step, which doesn’t fit this signal':'')+'</li>';}).join('')+'</ul></div>';}
+ h+='<div class="cb"><span class="l">Signal word</span><p>'+(sig?'<span class="chip red">'+esc(sig)+'</span> '+esc(sigObj?sigObj.d:f==='multi'?'Multiple response: every correct option must be picked and none of the wrong ones. Read each option against the signal word on its own.':''):'No signal word in this stem: read it as “what should a project manager do here?”')+'</p></div>';
+ if(situ){
+  h+='<div class="cb"><span class="l">Decision Hierarchy</span><div class="rungs">'+LADDER.map(function(r,i){var cls=(i===cR?' best':'')+(yR===i&&yR!==cR?' you':'');return '<span class="rg'+cls+'">'+(i+1)+' '+esc(r.n)+(i===cR?' ✓':'')+(yR===i&&yR!==cR?' ← you':'')+'</span>';}).join('')+'</div>';
+  h+='<p>'+(yR===-1?'Your pick took no action. Something always happens next, so options to wait or ignore are almost never right. ':'')+(cR!=null&&cR>=0?'The right answer sits on <b>'+esc(LADDER[cR].n)+'</b>: '+esc(LADDER[cR].q)+' ':'')+(yR!=null&&yR>=0&&yR!==cR?'Your pick jumped to <b>'+esc(LADDER[yR].n)+'</b>. '+esc(LADDER[yR].not):'')+'</p>';
+  if(sig==='NEXT')h+='<p class="dim">With NEXT, find what the stem says is already done, then move exactly one step.</p>';
+  if(sig==='FIRST')h+='<p class="dim">With FIRST, nothing has been done yet — start at the bottom of the hierarchy.</p>';
+  if(c&&c.flow&&FLOWS[c.flow])h+='<button class="btn sm" data-flow="'+esc(c.flow)+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button>';
+  h+='</div>';
+ } else if(c&&c.flow&&FLOWS[c.flow]){h+='<div class="cb"><span class="l">Decision flow</span><button class="btn sm" data-flow="'+esc(c.flow)+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button></div>';}
+ h+='<div class="cb"><span class="l">How not to miss it on test day</span><p>'+(c?'<b>Look for:</b> '+esc(c.look)+'<br><b>Rule:</b> '+esc(c.rule):'')+(q.mnemonic?'<br><b>Remember:</b> '+esc(q.mnemonic):'')+'</p></div>';
+ if(c&&(c.pm||c.apg))h+='<div class="cb"><span class="l">Where to read more</span><ul>'+(c.pm?'<li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li>':'')+(c.apg?'<li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li>':'')+'</ul><button class="btn sm ghost" data-go="library">Open My Library</button></div>';
+ return h+'</div>';
+}
+function score(items){
+ var dom={},task={},c=0;
+ items.forEach(function(it){var ok=isCorrect(it,it.chosen);if(ok)c++;var d=dom[it.domain]||(dom[it.domain]={c:0,t:0});d.t++;if(ok)d.c++;var k=it.domain+':'+it.taskNo;var t=task[k]||(task[k]={c:0,t:0});t.t++;if(ok)t.c++;});
+ var pct=items.length?Math.round(c/items.length*100):0;
+ return {c:c,t:items.length,pct:pct,dom:dom,task:task,band:bandOf(pct)};
+}
+function recordAttempt(kind,title,qs,answers){
+ var KEEP=['format','choices','left','right','blanks','pick','graphic','difficulty'];
+ var items=qs.map(function(q,i){var it={qid:q.base||q.id,domain:q.domain,task:q.task,taskNo:taskNo(q),type:q.type,prompt:q.prompt,correct:q.correct,chosen:answers[i]==null?null:answers[i],explain:q.explain,patterns:q.patterns,mnemonic:q.mnemonic};KEEP.forEach(function(k){if(q[k]!=null)it[k]=q[k];});return it;});
+ var att={id:uid(),kind:kind,title:title,date:new Date().toISOString(),items:items,level:run?run.level:null};
+ S.attempts.push(att);if(S.attempts.length>60)S.attempts.shift();
+ S.seen=S.seen||{};items.forEach(function(it){S.seen[it.qid]=Date.now();S.log.push({d:it.domain,t:it.taskNo,ok:isCorrect(it,it.chosen),p:it.patterns,df:it.difficulty||1,at:att.date});});
+ if(S.log.length>3000)S.log=S.log.slice(-3000);
+ save();return att;
+}
+/* ---- question view for every format ---- */
+function qBody(q,a,show){
+ var f=fmtOf(q),h='';
+ if(q.graphic&&f!=='hotspot')h+='<div class="qgw">'+graphicSvg(q)+'</div>';
+ if(f==='dropdown'){var parts=String(q.prompt).split(/\{(\d+)\}/);h+='<p class="qp">'+parts.map(function(p,i){if(i%2===0)return esc(p);var k=+p,b=q.blanks[k],v=a?a[k]:null;var cls=show?(v===b.c?' right':' wrong'):'';return '<select class="ddsel'+cls+'" data-dd="'+k+'"'+(show?' disabled':'')+'><option value="">Select…</option>'+b.o.map(function(o,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>'+(show&&v!==b.c?' <b class="okv">'+esc(b.o[b.c])+'</b>':'');}).join('')+'</p>';return h;}
+ h+='<p class="qp">'+esc(q.prompt)+'</p>';
+ if(f==='single'||f==='graphic'){h+='<div class="opts">'+q.choices.map(function(c,i){var cls='';if(show){if(i===q.correct)cls=' right';else if(i===a)cls=' wrong';}else if(a===i)cls=' sel';return '<button class="opt'+cls+'" data-opt="'+i+'"><b>'+'ABCDEFG'[i]+'</b><span>'+esc(c)+'</span></button>';}).join('')+'</div>';}
+ else if(f==='multi'){var sel=a||[];h+='<p class="mnote">Choose '+q.pick+'. Selected: '+sel.length+' of '+q.pick+'</p><div class="opts">'+q.choices.map(function(c,i){var on=sel.indexOf(i)>=0,cls=on?' sel':'';if(show){if(q.correct.indexOf(i)>=0)cls=' right';else if(on)cls=' wrong';}return '<button class="opt chk'+cls+'" data-mopt="'+i+'" aria-pressed="'+on+'"><b>'+(on?'✓':'')+'</b><span>'+esc(c)+'</span></button>';}).join('')+'</div>';}
+ else if(f==='match'){var used={};(a||[]).forEach(function(x){if(x!=null&&x>=0)used[x]=1;});
+  h+='<p class="mnote">Drag each answer onto its match, or pick it from the list.</p><div class="mchips">'+q.right.map(function(t,j){return '<span class="mchip'+(used[j]?' used':'')+'" draggable="'+(!show)+'" data-mchip="'+j+'">'+esc(t)+'</span>';}).join('')+'</div>';
+  h+='<div class="mrows">'+q.left.map(function(l,i){var v=a?a[i]:null,cls=show?(v===q.correct[i]?' right':' wrong'):'';return '<div class="mrow'+cls+'" data-mslot="'+i+'"><span class="ml">'+esc(l)+'</span><select data-msel="'+i+'"'+(show?' disabled':'')+'><option value="">Drop or choose…</option>'+q.right.map(function(t,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+(show&&v!==q.correct[i]?'<b class="okv">'+esc(q.right[q.correct[i]])+'</b>':'')+'</div>';}).join('')+'</div>';}
+ else if(f==='hotspot'){h+='<p class="mnote">Click your answer on the graphic.'+(a!=null?' Selected: <b>'+esc(hotLabel(q,a))+'</b>':'')+'</p><div class="qgw">'+graphicSvg(q,a,show)+'</div>';}
+ return h;
+}
+function drawRun(){
+ var r=run,q=r.qs[r.i],panel=$(r.instant?'#p-practice':'#p-exams'),f=fmtOf(q),a=r.ans[r.i],show=r.instant&&r.shown[r.i];
+ var done=r.qs.filter(function(qq,i){return answered(qq,r.ans[i]);}).length;
+ var h='<div class="runbar"><div><span class="eyebrow">'+esc(r.title)+'</span><b>Question '+(r.i+1)+' of '+r.qs.length+'</b></div>'+(r.secs?'<div class="clock" id="clock">'+clock(r.left)+'</div>':'')+'<button class="btn sm ghost" data-quit>Quit</button></div>';
+ h+='<div class="prog"><i style="width:'+(done/r.qs.length*100)+'%"></i></div>';
+ h+='<div class="card qcard"><div class="qmeta"><span class="chip">'+esc(DOMAINS[q.domain].label)+'</span>'+(f!=='single'?'<span class="chip red">'+FORMAT_LABELS[f]+'</span>':'')+(r.instant?'<span class="chip ghost">Level '+(q.difficulty||1)+'</span>':'')+'</div>'+qBody(q,a,show);
+ if(r.instant&&!show&&f!=='single'&&f!=='graphic'&&f!=='hotspot')h+='<button class="btn primary" data-check '+(answered(q,a)?'':'disabled')+'>Check answer</button>';
+ if(show){h+=isCorrect(q,a)?'<div class="good"><b>Correct.</b> '+esc(q.explain)+(q.mnemonic?'<br><small>'+esc(q.mnemonic)+'</small>':'')+'</div>':coachHtml(q,a);}
+ h+='</div>';
+ h+='<div class="runnav"><button class="btn" data-prev '+(r.i===0?'disabled':'')+'>← Back</button>'+(r.instant?'':'<button class="btn ghost" data-flag>'+(r.flag[r.i]?'★ Flagged':'☆ Flag')+'</button>')+(r.i<r.qs.length-1?'<button class="btn primary" data-next>Next →</button>':'')+'<button class="btn '+(r.i===r.qs.length-1?'primary':'')+'" data-submit>'+(r.instant?'Score this round':'Submit exam')+'</button></div>';
+ if(!r.instant)h+='<div class="dots">'+r.qs.map(function(qq,i){return '<button class="dot'+(answered(qq,r.ans[i])?' a':'')+(r.flag[i]?' f':'')+(i===r.i?' c':'')+'" data-jump="'+i+'">'+(i+1)+'</button>';}).join('')+'</div>';
+ panel.innerHTML=h;wireRun();
+}
+function setAns(v,reveal){var r=run;r.ans[r.i]=v;if(reveal&&r.instant){r.shown[r.i]=true;adaptNext(isCorrect(r.qs[r.i],v));}drawRun();}
+function wireRun(){
+ var r=run,q=r.qs[r.i];if(r.instant&&r.shown[r.i])return;
+ $$('[data-dd]').forEach(function(s){s.onchange=function(){var a=(r.ans[r.i]||q.blanks.map(function(){return null;})).slice();a[+s.dataset.dd]=s.value===''?null:+s.value;r.ans[r.i]=a;drawRun();};});
+ $$('[data-msel]').forEach(function(s){s.onchange=function(){placeMatch(+s.dataset.msel,s.value===''?null:+s.value);};});
+ $$('[data-mchip]').forEach(function(c){c.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',c.dataset.mchip);});});
+ $$('[data-mslot]').forEach(function(s){s.addEventListener('dragover',function(e){e.preventDefault();s.classList.add('over');});s.addEventListener('dragleave',function(){s.classList.remove('over');});s.addEventListener('drop',function(e){e.preventDefault();placeMatch(+s.dataset.mslot,+e.dataTransfer.getData('text/plain'));});});
+}
+function placeMatch(i,j){var r=run,q=r.qs[r.i];var a=(r.ans[r.i]||q.left.map(function(){return null;})).slice();if(j!=null)a=a.map(function(x){return x===j?null:x;});a[i]=j;r.ans[r.i]=a;drawRun();}
+function engineClick(t,ds){
+ if(!run||run.done)return false;var r=run,q=r.qs[r.i],f=fmtOf(q);
+ if(r.instant&&r.shown[r.i]&&(ds.opt!=null||ds.mopt!=null||ds.hz!=null))return true;
+ if(ds.opt!=null){setAns(+ds.opt,true);return true;}
+ if(ds.mopt!=null){var a=(r.ans[r.i]||[]).slice(),i=+ds.mopt,k=a.indexOf(i);if(k>=0)a.splice(k,1);else{a.push(i);if(a.length>q.pick)a.shift();}r.ans[r.i]=a;drawRun();return true;}
+ if('check' in ds){if(answered(q,r.ans[r.i]))setAns(r.ans[r.i],true);return true;}
+ return false;
+}
+document.addEventListener('click',function(e){var z=e.target.closest('[data-hz]');if(!z||!run||run.done)return;var r=run;if(r.instant&&r.shown[r.i])return;setAns(+z.getAttribute('data-hz'),true);});
+/* ---- practice with format, difficulty and adaptive options ---- */
+pf.format='all';pf.diff='adaptive';
+function rPractice(){
+ if(run&&!run.done&&run.instant){drawRun();return;}
+ var L=userLevel();
+ var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice with instant coaching</h2><p class="dim">Questions are picked at random, favoring ones you haven’t seen lately. On Adaptive, they get harder after two right in a row and easier after two misses. Your level right now: <b>Level '+L.n+' · '+L.name+'</b>.</p><div class="filters">';
+ h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
+ h+='<label>Type<select id="pfT">'+[['all','All types'],['situational','Situational'],['knowledge','Knowledge'],['formula','Formulas']].map(function(o){return '<option value="'+o[0]+'"'+(pf.type===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+ h+='<label>Format<select id="pfF"><option value="all">All PMI formats</option>'+Object.keys(FORMAT_LABELS).map(function(k){return '<option value="'+k+'"'+(pf.format===k?' selected':'')+'>'+FORMAT_LABELS[k]+'</option>';}).join('')+'</select></label>';
+ h+='<label>Difficulty<select id="pfX">'+[['adaptive','Adaptive (recommended)'],['1','Foundation'],['2','Exam level'],['3','Hard: hierarchy and signal words']].map(function(o){return '<option value="'+o[0]+'"'+(pf.diff===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+ h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
+ h+='<button class="btn primary" data-practice>Start round</button></div></div>';
+ h+='<div class="card"><span class="eyebrow">By ECO task</span><div class="taskpick">'+Object.keys(ECO_TASKS).map(function(d){return '<div><h4>'+esc(DOMAINS[d].label)+'</h4>'+ECO_TASKS[d].map(function(t,i){var n=QUESTIONS.filter(function(q){return q.domain===d&&taskNo(q)===i+1;}).length;return n?'<button class="tp" data-task="'+d+':'+(i+1)+'"><span>'+(i+1)+'. '+esc(t)+'</span><small>'+n+'</small></button>':'';}).join('')+'</div>';}).join('')+'</div></div>';
+ $('#p-practice').innerHTML=h;
+}
+function startPractice(task){
+ var fx=$('#pfF'),xx=$('#pfX');if(fx)pf.format=fx.value;if(xx)pf.diff=xx.value;
+ var pool=QUESTIONS.filter(function(q){if(task){var p=task.split(':');return q.domain===p[0]&&taskNo(q)===+p[1];}return (pf.domain==='all'||q.domain===pf.domain)&&(pf.type==='all'||q.type===pf.type)&&(pf.format==='all'||fmtOf(q)===pf.format);});
+ if(!pool.length){toast('No questions match those filters.');return;}
+ var adaptive=task||pf.diff==='adaptive',mix;
+ if(adaptive)mix=userLevel().mix;else{mix={1:.02,2:.02,3:.02};mix[pf.diff]=1;}
+ var n=task?Math.min(pool.length,15):Math.min(pf.n,pool.length);
+ startRun('practice',task?'Task drill':'Practice round',pickWeighted(pool,n,mix).map(prep),null,true,adaptive?pool:null);
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click',function(e){
  var t=e.target.closest('button,a,label');if(!t)return;var ds=t.dataset;
@@ -934,8 +1067,8 @@ document.addEventListener('click',function(e){
  if('dnext' in ds){drill.i=(drill.i+1)%RUNG_DRILL.length;drill.pick=null;rMethod();return;}
  if('close' in ds){closeModal();return;}
  if('print' in ds){window.print();return;}
+ if(engineClick(t,ds))return;
  if(run&&!run.done){
-  if(ds.opt!=null){var i=+ds.opt;if(run.instant&&run.shown[run.i])return;run.ans[run.i]=i;if(run.instant)run.shown[run.i]=true;drawRun();return;}
   if('next' in ds){run.i=Math.min(run.qs.length-1,run.i+1);drawRun();window.scrollTo(0,0);return;}
   if('prev' in ds){run.i=Math.max(0,run.i-1);drawRun();return;}
   if('flag' in ds){run.flag[run.i]=!run.flag[run.i];drawRun();return;}
@@ -988,5 +1121,5 @@ load();applyTheme();updChrome();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
-window.__AT={S:function(){return S;},startExam:startExam,stats:stats};
+window.__AT={S:function(){return S;},startExam:startExam,stats:stats,userLevel:userLevel,buildExam:buildExam};
 })();
