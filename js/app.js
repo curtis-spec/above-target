@@ -195,8 +195,8 @@ function rMethod(){
   h+='</div>';
  }
  if(methodTab==='ladder'){
-  h+='<div class="card intro"><span class="eyebrow">The Decision Hierarchy</span><h2>Assess · Collaborate · Act · Escalate · Document</h2><p>Most situational questions ask what a project manager should do. The hierarchy puts the reasonable moves in order, and Jump to Escalate covers the cases that skip it. Start at the bottom; the right answer is usually the lowest step that hasn’t been done yet.</p></div>';
-  h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+r.c+'"><div class="rn"><b>'+(i+1)+'</b><span>'+r.n+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).reverse().join('')+'</div>';
+  h+='<div class="card intro"><span class="eyebrow">The Decision Hierarchy</span><h2>Assess · Collaborate · Act · Escalate · Document</h2><p>Most situational questions ask what a project manager should do. The hierarchy puts the reasonable moves in order, and Jump to Escalate covers the cases that skip it. Work from step 1 down; the right answer is usually the earliest step that hasn’t been done yet.</p></div>';
+  h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+r.c+'"><div class="rn"><b>'+(i+1)+'</b><span>'+r.n+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).join('')+'</div>';
   h+='<div class="card redline"><span class="eyebrow">The exception</span><h3>'+esc(RED_LINES.t)+'</h3><p>'+esc(RED_LINES.d)+'</p><div class="chips">'+RED_LINES.items.map(function(x){return '<span class="chip red">'+esc(x)+'</span>';}).join('')+'</div></div>';
   h+='<div class="card"><span class="eyebrow">Exam at a glance</span><div class="facts">'+EXAM_FACTS.map(function(f){return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>';}).join('')+'</div><p class="fine">Check PMI’s current exam handbook before test day; details can change.</p></div>';
  }
