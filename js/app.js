@@ -82,6 +82,7 @@ function coachHtml(q,chosen){
 }
 
 /* ---------------- scoring ---------------- */
+function col(c){return /^#[0-9a-fA-F]{3,8}$/.test(String(c))?c:'#888888';}
 function bandOf(p){if(p==null)return null;return p>=BAND_CUTS.above?'Above Target':p>=BAND_CUTS.target?'Target':p>=BAND_CUTS.below?'Below Target':'Needs Improvement';}
 function score(items){
  var dom={},task={},c=0;
@@ -106,9 +107,9 @@ function reportHtml(att){
  var h='<div class="report">';
  h+='<div class="rhead"><div><span class="eyebrow">'+esc(att.title)+' · '+fmtDate(att.date)+'</span><h2>Your score report</h2></div><div class="verdict '+(pass?'ok':'no')+'"><small>Estimated result</small><b>'+(pass?'On track to pass':'Not yet')+'</b><span>Overall: '+sc.band+'</span></div></div>';
  h+='<div class="legend">'+BANDS.slice().reverse().map(function(b){return '<span><i style="background:'+BAND_COLORS[b]+'"></i>'+b+'</span>';}).join('')+'</div>';
- h+='<div class="rbreak">'+donut(sc)+'<div class="rdoms">'+['people','process','be'].map(function(k){var d=sc.dom[k];var p=d&&d.t?Math.round(d.c/d.t*100):null;var b=bandOf(p);return '<div class="rdom"><i style="background:'+(b?BAND_COLORS[b]:'#cfcfd6')+'"></i><b>'+DOMAINS[k].label+'</b><span>'+(b?b+' · '+d.c+'/'+d.t+' ('+p+'%)':'Not tested')+'</span></div>';}).join('')+'</div></div>';
+ h+='<div class="rbreak">'+donut(sc)+'<div class="rdoms">'+['people','process','be'].map(function(k){var d=sc.dom[k];var p=d&&d.t?Math.round(d.c/d.t*100):null;var b=bandOf(p);return '<div class="rdom"><i style="background:'+(b?BAND_COLORS[b]:'#cfcfd6')+'"></i><b>'+esc(DOMAINS[k].label)+'</b><span>'+(b?b+' · '+d.c+'/'+d.t+' ('+p+'%)':'Not tested')+'</span></div>';}).join('')+'</div></div>';
  h+='<div class="rtasks">'+['people','process','be'].map(function(k){
-  return '<div class="rtg"><h4>'+DOMAINS[k].label+' tasks</h4>'+ECO_TASKS[k].map(function(nm,i){var t=sc.task[k+':'+(i+1)];var p=t&&t.t?Math.round(t.c/t.t*100):null;var b=bandOf(p);
+  return '<div class="rtg"><h4>'+esc(DOMAINS[k].label)+' tasks</h4>'+ECO_TASKS[k].map(function(nm,i){var t=sc.task[k+':'+(i+1)];var p=t&&t.t?Math.round(t.c/t.t*100):null;var b=bandOf(p);
    return '<div class="rt"><span class="tn">Task '+(i+1)+'<small>'+esc(nm)+'</small></span><span class="tb">'+(p==null?'':'<i style="width:'+Math.max(4,p)+'%;background:'+BAND_COLORS[b]+'"></i>')+'</span><span class="tv">'+(p==null?'<em class="nt" title="Not tested">—</em>':t.c+'/'+t.t)+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
  h+='<p class="fine">Bands are a self-study estimate (Above Target ≥ '+BAND_CUTS.above+'%, Target ≥ '+BAND_CUTS.target+'%, Below Target ≥ '+BAND_CUTS.below+'%). PMI does not publish its passing standard, and this is not an official score.</p>';
  h+='<div class="missed"><h3>'+(missed.length?'Review the '+missed.length+' you missed':'Clean sheet — nothing to review')+'</h3>';
@@ -156,17 +157,17 @@ function rDash(){
  var tick=Object.keys(PATTERN_COACH).map(function(k){return PATTERN_COACH[k].rule;}).filter(function(v,i,a){return a.indexOf(v)===i;});
  h+='<div class="ticker" aria-label="Rules to remember"><div>'+tick.concat(tick).map(function(t){return '<span>'+esc(t)+'</span>';}).join('<i>✦</i>')+'</div></div>';
  h+='<div class="grid2">';
- h+='<div class="card"><span class="eyebrow">Step of the day</span><div class="rod"><b style="background:'+rung.c+'">'+rung.n+'</b><div><h3>'+esc(rung.q)+'</h3><p>'+esc(rung.d)+'</p><p class="dim"><b>Spot it:</b> '+esc(rung.cue)+'</p></div></div></div>';
- h+='<div class="card"><span class="eyebrow">Readiness by domain</span>'+['people','process','be'].map(function(k){var p=st.dom[k],b=bandOf(p);return '<div class="bar"><span>'+(DOMAINS[k].short||DOMAINS[k].label)+' <small>'+DOMAINS[k].weight+'%</small></span><div><i style="width:'+(p==null?0:Math.max(3,p))+'%;background:'+(b?BAND_COLORS[b]:'transparent')+'"></i></div><em>'+(p==null?'—':p+'%')+'</em></div>';}).join('')+'<p class="fine">Your last 60 answers per domain here'+((S.imports||[]).length?', blended with your '+Math.min(5,S.imports.length)+' most recent imported score'+(S.imports.length>1?'s':'')+' (official results count double)':'')+'.</p><button class="btn sm ghost" data-impopen>+ Add a score from elsewhere</button></div>';
+ h+='<div class="card"><span class="eyebrow">Step of the day</span><div class="rod"><b style="background:'+col(rung.c)+'">'+esc(rung.n)+'</b><div><h3>'+esc(rung.q)+'</h3><p>'+esc(rung.d)+'</p><p class="dim"><b>Spot it:</b> '+esc(rung.cue)+'</p></div></div></div>';
+ h+='<div class="card" data-tour="readiness"><span class="eyebrow">Readiness by domain</span>'+['people','process','be'].map(function(k){var p=st.dom[k],b=bandOf(p);return '<div class="bar"><span>'+(DOMAINS[k].short||DOMAINS[k].label)+' <small>'+DOMAINS[k].weight+'%</small></span><div><i style="width:'+(p==null?0:Math.max(3,p))+'%;background:'+(b?BAND_COLORS[b]:'transparent')+'"></i></div><em>'+(p==null?'—':p+'%')+'</em></div>';}).join('')+'<p class="fine">Your last 60 answers per domain here'+((S.imports||[]).length?', blended with your '+Math.min(5,S.imports.length)+' most recent imported score'+(S.imports.length>1?'s':'')+' (official results count double)':'')+'.</p><button class="btn sm ghost" data-impopen>+ Add a score from elsewhere</button></div>';
  h+='</div>';
  h+='<div class="grid2">';
  h+='<div class="card"><span class="eyebrow">Score trend</span>'+trendSvg()+'</div>';
  h+='<div class="card"><span class="eyebrow">Patterns to fix</span>'+(st.weak.length?st.weak.map(function(w){var c=PATTERN_COACH[w.k];return '<div class="pat"><b>'+w.p+'%</b><div><h4>'+esc(c.rule)+'</h4><p>'+esc(c.look)+'</p></div></div>';}).join('')+'<button class="btn sm" data-start="weak">Drill these patterns</button>':'<p class="dim">Answer a few more questions and your weakest thinking patterns will show up here.</p>')+'</div>';
  h+='</div>';
  var focus=['people','process','be'].filter(function(k){return st.dom[k]!=null;}).sort(function(a,b){return st.dom[a]-st.dom[b];});
- if(focus.length){var fk=focus[0],fb=bandOf(st.dom[fk]);h+='<div class="card focus"><span class="eyebrow">Area that needs the most work</span><div class="fhead"><b style="background:'+BAND_COLORS[fb]+'">'+st.dom[fk]+'%</b><div><h3>'+DOMAINS[fk].label+' · '+fb+'</h3><p class="dim">'+esc(DOMAIN_COACH[fk]?DOMAIN_COACH[fk].focus:'')+'</p></div></div>'+(DOMAIN_COACH[fk]?'<ul>'+DOMAIN_COACH[fk].look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'')+'<button class="btn sm primary" data-pdom="'+fk+'">Practice '+DOMAINS[fk].label+'</button></div>';}
+ if(focus.length){var fk=focus[0],fb=bandOf(st.dom[fk]);h+='<div class="card focus" data-tour="focus"><span class="eyebrow">Area that needs the most work</span><div class="fhead"><b style="background:'+BAND_COLORS[fb]+'">'+st.dom[fk]+'%</b><div><h3>'+esc(DOMAINS[fk].label)+' · '+fb+'</h3><p class="dim">'+esc(DOMAIN_COACH[fk]?DOMAIN_COACH[fk].focus:'')+'</p></div></div>'+(DOMAIN_COACH[fk]?'<ul>'+DOMAIN_COACH[fk].look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'')+'<button class="btn sm primary" data-pdom="'+fk+'">Practice '+esc(DOMAINS[fk].label)+'</button></div>';}
  var reps=S.attempts.map(function(a){return {d:a.date,a:a};}).concat((S.imports||[]).map(function(im){return {d:im.date+'T12:00:00',im:im};})).sort(function(x,y){return String(y.d).localeCompare(String(x.d));}).slice(0,8);
- h+='<div class="card"><span class="eyebrow">Score reports</span>'+(reps.length?'<div class="reps">'+reps.map(function(r){if(r.im){var im=r.im,ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(r.d)+' · '+impKindLabel(im.kind)+'</small></span></button>';}var a=r.a,sc=score(a.items);return '<button class="rep" data-report="'+a.id+'"><b style="background:'+BAND_COLORS[sc.band]+'">'+sc.pct+'%</b><span>'+esc(a.title)+'<small>'+fmtDate(a.date)+' · '+sc.t+' questions</small></span></button>';}).join('')+'</div>':'<p class="dim">Every exam and scored practice round produces a report in the same format as PMI’s, by domain and task. You can also add scores from other sites and your official result.</p>')+'<button class="btn sm" data-impopen style="margin-top:12px">+ Add a score from elsewhere</button></div>';
+ h+='<div class="card" data-tour="reports"><span class="eyebrow">Score reports</span>'+(reps.length?'<div class="reps">'+reps.map(function(r){if(r.im){var im=r.im,ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(r.d)+' · '+impKindLabel(im.kind)+'</small></span></button>';}var a=r.a,sc=score(a.items);return '<button class="rep" data-report="'+a.id+'"><b style="background:'+BAND_COLORS[sc.band]+'">'+sc.pct+'%</b><span>'+esc(a.title)+'<small>'+fmtDate(a.date)+' · '+sc.t+' questions</small></span></button>';}).join('')+'</div>':'<p class="dim">Every exam and scored practice round produces a report in the same format as PMI’s, by domain and task. You can also add scores from other sites and your official result.</p>')+'<button class="btn sm" data-impopen style="margin-top:12px">+ Add a score from elsewhere</button></div>';
  $('#p-dashboard').innerHTML=h;
 }
 function trendSvg(){
@@ -184,7 +185,7 @@ function rMethod(){
  var h='<div class="subnav">'+tabs.map(function(t){return '<button class="'+(t[0]===methodTab?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
  if(methodTab==='overview'){
   h+='<div class="card intro"><span class="eyebrow">PMP Mindset</span><h2>Think like the exam thinks</h2><p>'+esc(MINDSET_INTRO)+'</p><div class="row"><button class="btn primary" data-mtab="ladder">The Decision Hierarchy →</button><button class="btn" data-mtab="drill">Try the hierarchy drill</button></div></div>';
-  h+='<div class="themes">'+MINDSET_THEMES.map(function(t,i){return '<div class="card theme" style="--c:'+t.c+'"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(t.t)+'</h3><p>'+esc(t.d)+'</p></div>';}).join('')+'</div>';
+  h+='<div class="themes">'+MINDSET_THEMES.map(function(t,i){return '<div class="card theme" style="--c:'+col(t.c)+'"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(t.t)+'</h3><p>'+esc(t.d)+'</p></div>';}).join('')+'</div>';
   h+='<div class="card"><span class="eyebrow">How it fits together</span><div class="mapgrid"><button class="mapc" data-mtab="ladder"><b>Decision Hierarchy</b><span>The order of moves for “what should the PM do?”</span></button><button class="mapc" data-mtab="signals"><b>Signal words</b><span>FIRST, NEXT, BEST, EXCEPT — what each one asks for</span></button><button class="mapc" data-mtab="flows"><b>Decision flows</b><span>Step-by-step answers for change, risk, conflict and more</span></button><button class="mapc" data-mtab="traps"><b>Traps</b><span>The wrong answers that look right</span></button></div></div>';
  }
  if(methodTab==='rules'){
@@ -192,18 +193,18 @@ function rMethod(){
  }
  if(methodTab==='drill'){
   var dq=RUNG_DRILL[drill.i];
-  h+='<div class="card"><span class="eyebrow">Hierarchy drill · '+(drill.i+1)+' of '+RUNG_DRILL.length+(drill.done?' · '+drill.score+'/'+drill.done+' right':'')+'</span><p class="qp">'+esc(dq.s)+'</p><p class="dim">Which step of the Decision Hierarchy is the right move?</p><div class="drungs">'+LADDER.map(function(r,i){var cls='';if(drill.pick!=null){if(i===dq.a)cls=' right';else if(i===drill.pick)cls=' wrong';}return '<button class="drung'+cls+'" data-rung="'+i+'" style="--c:'+r.c+'"><b>'+(i+1)+'</b>'+r.n+'</button>';}).join('')+'</div>';
+  h+='<div class="card"><span class="eyebrow">Hierarchy drill · '+(drill.i+1)+' of '+RUNG_DRILL.length+(drill.done?' · '+drill.score+'/'+drill.done+' right':'')+'</span><p class="qp">'+esc(dq.s)+'</p><p class="dim">Which step of the Decision Hierarchy is the right move?</p><div class="drungs">'+LADDER.map(function(r,i){var cls='';if(drill.pick!=null){if(i===dq.a)cls=' right';else if(i===drill.pick)cls=' wrong';}return '<button class="drung'+cls+'" data-rung="'+i+'" style="--c:'+col(r.c)+'"><b>'+(i+1)+'</b>'+esc(r.n)+'</button>';}).join('')+'</div>';
   if(drill.pick!=null)h+='<div class="'+(drill.pick===dq.a?'good':'cb')+'" style="margin-top:12px"><b>'+(drill.pick===dq.a?'Right — ':'It’s '+LADDER[dq.a].n+'. ')+'</b>'+esc(dq.w)+'</div><div class="runnav"><button class="btn primary" data-dnext>Next scenario →</button></div>';
   h+='</div>';
  }
  if(methodTab==='ladder'){
   h+='<div class="card intro"><span class="eyebrow">The Decision Hierarchy</span><h2>Assess · Collaborate · Act · Escalate · Document</h2><p>Most situational questions ask what a project manager should do. The hierarchy puts the reasonable moves in order, and Jump to Escalate covers the cases that skip it. Work from step 1 down; the right answer is usually the earliest step that hasn’t been done yet.</p></div>';
-  h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+r.c+'"><div class="rn"><b>'+(i+1)+'</b><span>'+r.n+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).join('')+'</div>';
+  h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+col(r.c)+'"><div class="rn"><b>'+(i+1)+'</b><span>'+esc(r.n)+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).join('')+'</div>';
   h+='<div class="card redline"><span class="eyebrow">The exception</span><h3>'+esc(RED_LINES.t)+'</h3><p>'+esc(RED_LINES.d)+'</p><div class="chips">'+RED_LINES.items.map(function(x){return '<span class="chip red">'+esc(x)+'</span>';}).join('')+'</div></div>';
   h+='<div class="card"><span class="eyebrow">Exam at a glance</span><div class="facts">'+EXAM_FACTS.map(function(f){return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>';}).join('')+'</div><p class="fine">Check PMI’s current exam handbook before test day; details can change.</p></div>';
  }
  if(methodTab==='signals'){
-  h+='<div class="sigs">'+SIGNALS.map(function(s){return '<div class="card sig"><b class="sw">'+s.w+'</b><h4>'+esc(s.m)+'</h4><p>'+esc(s.d)+'</p><p class="ok">✓ '+esc(s.good)+'</p><p class="no">✕ '+esc(s.bad)+'</p></div>';}).join('')+'</div>';
+  h+='<div class="sigs">'+SIGNALS.map(function(s){return '<div class="card sig"><b class="sw">'+esc(s.w)+'</b><h4>'+esc(s.m)+'</h4><p>'+esc(s.d)+'</p><p class="ok">✓ '+esc(s.good)+'</p><p class="no">✕ '+esc(s.bad)+'</p></div>';}).join('')+'</div>';
   h+='<div class="card"><span class="eyebrow">Context clues</span><table class="tbl"><tbody>'+CONTEXT_CLUES.map(function(c){return '<tr><th>'+esc(c[0])+'</th><td>'+esc(c[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
  }
  if(methodTab==='flows'){
@@ -239,8 +240,8 @@ function rExams(){
  if(run&&!run.done){drawRun();return;}
  var h='<div class="examgrid">'+Object.keys(EXAM_TYPES).map(function(k){var e=EXAM_TYPES[k];return '<div class="card exam"><span class="eyebrow">'+e.n+' questions · '+e.min+' min</span><h3>'+e.t+'</h3><p>'+e.d+'</p><label class="tog"><input type="checkbox" id="tm-'+k+'" checked> Timed</label><button class="btn primary" data-start="'+k+'">Start</button></div>';}).join('')+'</div>';
  var ims=imports().slice().reverse();
- h+='<div class="card"><span class="eyebrow">Scores from elsewhere</span><h3>Add your other results</h3><p class="dim">Upload a score report from another site’s mock exam, a course assessment, or your official PMP result. Above Target reads it, scores it in the same PMI format, and adds it to your readiness.</p><div class="row"><button class="btn primary" data-impopen>Upload a score report</button><button class="btn" data-impmanual>Enter scores by hand</button></div>'+(ims.length?'<div class="reps" style="margin-top:14px">'+ims.map(function(im){var ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(im.date+'T12:00:00')+' · '+impKindLabel(im.kind)+'</small></span></button>';}).join('')+'</div>':'')+'</div>';
- h+='<div class="card"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the hierarchy step, what to look for next time and where to read more.</p></div>';
+ h+='<div class="card" data-tour="import"><span class="eyebrow">Scores from elsewhere</span><h3>Add your other results</h3><p class="dim">Upload a score report from another site’s mock exam, a course assessment, or your official PMP result. Above Target reads it, scores it in the same PMI format, and adds it to your readiness.</p><div class="row"><button class="btn primary" data-impopen>Upload a score report</button><button class="btn" data-impmanual>Enter scores by hand</button></div>'+(ims.length?'<div class="reps" style="margin-top:14px">'+ims.map(function(im){var ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(im.date+'T12:00:00')+' · '+impKindLabel(im.kind)+'</small></span></button>';}).join('')+'</div>':'')+'</div>';
+ h+='<div class="card" data-tour="how"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the hierarchy step, what to look for next time and where to read more.</p></div>';
  $('#p-exams').innerHTML=h;
 }
 function startExam(kind){
@@ -259,7 +260,7 @@ function drawRun(){
  var answered=r.ans.filter(function(a){return a!=null;}).length;
  var h='<div class="runbar"><div><span class="eyebrow">'+esc(r.title)+'</span><b>Question '+(r.i+1)+' of '+r.qs.length+'</b></div>'+(r.secs?'<div class="clock" id="clock">'+clock(r.left)+'</div>':'')+'<button class="btn sm ghost" data-quit>Quit</button></div>';
  h+='<div class="prog"><i style="width:'+(answered/r.qs.length*100)+'%"></i></div>';
- h+='<div class="card qcard"><div class="qmeta"><span class="chip">'+DOMAINS[q.domain].label+'</span><span class="chip ghost">'+esc(q.task.replace(/^Task \d+ — /,''))+'</span></div><p class="qp">'+esc(q.prompt)+'</p><div class="opts">'+q.choices.map(function(c,i){
+ h+='<div class="card qcard"><div class="qmeta"><span class="chip">'+esc(DOMAINS[q.domain].label)+'</span><span class="chip ghost">'+esc(q.task.replace(/^Task \d+ — /,''))+'</span></div><p class="qp">'+esc(q.prompt)+'</p><div class="opts">'+q.choices.map(function(c,i){
   var cls='';if(r.instant&&r.shown[r.i]){if(i===q.correct)cls=' right';else if(i===r.ans[r.i])cls=' wrong';}else if(r.ans[r.i]===i)cls=' sel';
   return '<button class="opt'+cls+'" data-opt="'+i+'"><b>'+'ABCD'[i]+'</b><span>'+esc(c)+'</span></button>';}).join('')+'</div>';
  if(r.instant&&r.shown[r.i]){h+=r.ans[r.i]===q.correct?'<div class="good"><b>Correct.</b> '+esc(q.explain)+(q.mnemonic?'<br><small>'+esc(q.mnemonic)+'</small>':'')+'</div>':coachHtml(q,r.ans[r.i]);}
@@ -283,7 +284,7 @@ var pf={domain:'all',type:'all',n:10};
 function rPractice(){
  if(run&&!run.done&&run.instant){drawRun();return;}
  var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice with instant coaching</h2><p class="dim">Every answer is checked as you go. Miss one and you get the full breakdown on the spot. Score the round at any time for a report.</p><div class="filters">';
- h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+DOMAINS[k].label+'</option>';}).join('')+'</select></label>';
+ h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
  h+='<label>Type<select id="pfT">'+[['all','All types'],['situational','Situational'],['knowledge','Knowledge'],['formula','Formulas']].map(function(o){return '<option value="'+o[0]+'"'+(pf.type===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
  h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
  h+='<button class="btn primary" data-practice>Start round</button></div></div>';
@@ -351,7 +352,7 @@ function openFile(id){
 /* ---------------- materials ---------------- */
 function rMaterials(){
  var h='<div class="card intro"><span class="eyebrow">Get your study materials</span><h2>Buy from the source, keep it in your library</h2><p>Above Target doesn’t include or resell any publisher’s books or course content. Get the official guides from PMI and prep materials from the trainer you choose, then add the files to <b>My Library</b> so they sit beside your practice.</p><button class="btn primary" data-go="library">Open My Library</button></div>';
- MATERIALS.forEach(function(g){h+='<h3 class="gh">'+esc(g.g)+'</h3><div class="mats">'+g.items.map(function(m){return '<div class="card mat"><h4>'+esc(m.t)+'</h4><p>'+esc(m.d)+'</p>'+(m.u?'<a class="btn sm" href="'+m.u+'" target="_blank" rel="noopener">Visit ↗</a>':'<button class="btn sm" data-go="library">Upload yours</button>')+'</div>';}).join('')+'</div>';});
+ MATERIALS.forEach(function(g){h+='<h3 class="gh">'+esc(g.g)+'</h3><div class="mats">'+g.items.map(function(m){return '<div class="card mat"><h4>'+esc(m.t)+'</h4><p>'+esc(m.d)+'</p>'+(/^https?:\/\//i.test(m.u||'')?'<a class="btn sm" href="'+esc(m.u)+'" target="_blank" rel="noopener">Visit ↗</a>':'<button class="btn sm" data-go="library">Upload yours</button>')+'</div>';}).join('')+'</div>';});
  h+='<p class="fine">Links go to third-party sites. Above Target isn’t affiliated with PMI or any training provider. PMI, PMP and PMBOK are registered marks of the Project Management Institute, Inc.</p>';
  $('#p-materials').innerHTML=h;
 }
@@ -363,9 +364,9 @@ function rSettings(){
  var p=S.profile;
  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- var h='<div class="grid2"><div class="card"><span class="eyebrow">Profile</span><label class="fld">Your first name<input id="sName" value="'+esc(p.name)+'" maxlength="40"></label><label class="fld">Exam date<input id="sDate" type="date" value="'+esc(p.examDate)+'"></label><label class="fld">Theme<select id="sTheme">'+[['auto','Match my device'],['light','Light'],['dark','Dark']].map(function(o){return '<option value="'+o[0]+'"'+(S.theme===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label><button class="btn primary" data-saveprof>Save</button></div>';
- h+='<div class="card"><span class="eyebrow">Install</span><h3>'+(standalone?'Installed ✓':'Put Above Target on your home screen')+'</h3>'+(standalone?'<p>You’re using the installed app. It works offline.</p>':installEvt?'<p>Install it like any app. It opens in its own window and works offline.</p><button class="btn primary" data-install>Install app</button>':ios?'<p>In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>':'<p>In Chrome or Edge, use the install icon in the address bar, or the browser menu → <b>Install app</b>. On Android: menu → <b>Add to Home screen</b>.</p>')+'</div></div>';
- h+='<div class="card"><span class="eyebrow">Your data</span><h3>Back up and move between devices</h3><p>Your progress and library live on this device. Save a backup file to any cloud you use (Google Drive, iCloud, Dropbox, OneDrive) and load it on another device.</p><div class="row"><button class="btn primary" data-export="lite">Back up progress</button><button class="btn" data-export="full">Back up progress + library</button><label class="btn ghost">Load a backup<input type="file" id="impIn" accept=".json,application/json" hidden></label></div><p class="fine">Library backups include your files, so they can be large.</p></div>';
+ var h='<div class="grid2"><div class="card" data-tour="profile"><span class="eyebrow">Profile</span><label class="fld">Your first name<input id="sName" value="'+esc(p.name)+'" maxlength="40"></label><label class="fld">Exam date<input id="sDate" type="date" value="'+esc(p.examDate)+'"></label><label class="fld">Theme<select id="sTheme">'+[['auto','Match my device'],['light','Light'],['dark','Dark']].map(function(o){return '<option value="'+o[0]+'"'+(S.theme===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label><button class="btn primary" data-saveprof>Save</button></div>';
+ h+='<div class="card" data-tour="install"><span class="eyebrow">Install</span><h3>'+(standalone?'Installed ✓':'Put Above Target on your home screen')+'</h3>'+(standalone?'<p>You’re using the installed app. It works offline.</p>':installEvt?'<p>Install it like any app. It opens in its own window and works offline.</p><button class="btn primary" data-install>Install app</button>':ios?'<p>In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>':'<p>In Chrome or Edge, use the install icon in the address bar, or the browser menu → <b>Install app</b>. On Android: menu → <b>Add to Home screen</b>.</p>')+'</div></div>';
+ h+='<div class="card" data-tour="backup"><span class="eyebrow">Your data</span><h3>Back up and move between devices</h3><p>Your progress and library live on this device. Save a backup file to any cloud you use (Google Drive, iCloud, Dropbox, OneDrive) and load it on another device.</p><div class="row"><button class="btn primary" data-export="lite">Back up progress</button><button class="btn" data-export="full">Back up progress + library</button><label class="btn ghost">Load a backup<input type="file" id="impIn" accept=".json,application/json" hidden></label></div><p class="fine">Library backups include your files, so they can be large.</p></div>';
  h+='<div class="card danger"><span class="eyebrow">Start over</span><p>Erase all progress on this device. Your library stays unless you delete it there.</p><button class="btn" data-reset>Erase progress</button></div>';
  h+='<div class="card"><span class="eyebrow">About</span><p><b>'+APP.name+'</b> '+APP.version+' · '+APP.tagline+'</p><p class="fine">An independent study tool. Not affiliated with, endorsed by or sponsored by the Project Management Institute. PMI, PMP and PMBOK are registered marks of the Project Management Institute, Inc. Practice questions and all coaching are original to Above Target. Score bands are an estimate, not an official result.</p></div>';
  $('#p-settings').innerHTML=h;
@@ -382,8 +383,8 @@ function importBackup(file){
  if(!file)return;var r=new FileReader();
  r.onload=function(){try{var o=JSON.parse(r.result);if(o.app!=='above-target'||!o.state)throw new Error('not an Above Target backup');
   if(!confirm('Replace the progress on this device with this backup?'))return;
-  S=o.state;load2();save();if(o.content){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(o.content));}catch(e){}}
-  Promise.all((o.library||[]).map(function(f){return libPut({id:f.id,name:f.name,type:f.type,size:f.size,added:f.added,tag:f.tag||'',blob:b64ToBlob(f.data)});})).then(function(){toast('Backup loaded');setTimeout(function(){location.reload();},700);});
+  S=deepClean(o.state,null,null);load2();save();if(o.content){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(deepClean(o.content,null,null)));}catch(e){}}
+  Promise.all((o.library||[]).map(function(f){return libPut({id:String(f.id).replace(/[^\w-]/g,''),name:cleanStr(f.name),type:String(f.type||'').replace(/[^\w\/.+-]/g,''),size:+f.size||0,added:String(f.added||''),tag:cleanStr(f.tag||''),blob:b64ToBlob(f.data)});})).then(function(){toast('Backup loaded');setTimeout(function(){location.reload();},700);});
  }catch(e){toast('That file isn’t a valid backup.');}};
  r.readAsText(file);
 }
@@ -391,7 +392,7 @@ function load2(){var b=blank();for(var k in b){if(!(k in S))S[k]=b[k];}}
 
 /* ---------------- onboarding ---------------- */
 function onboard(){
- modal('<div class="onb"><div class="mark big">AT</div><span class="eyebrow">Welcome to</span><h2>Above Target</h2><p>Your study studio for the PMP® exam: a decision method, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.</p><label class="fld">First name (optional)<input id="oName" maxlength="40"></label><label class="fld">Exam date (optional)<input id="oDate" type="date"></label><p class="fine">Everything stays on this device. No account, no tracking. Back up any time from Settings.</p><button class="btn primary" data-onb>Let’s go</button></div>','narrow');
+ modal('<div class="onb"><div class="mark big">AT</div><span class="eyebrow">Welcome to</span><h2>Above Target</h2><p>Your study studio for the PMP® exam: a decision method, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.</p><label class="fld">First name (optional)<input id="oName" maxlength="40"></label><label class="fld">Exam date (optional)<input id="oDate" type="date"></label><p class="fine">Everything stays on this device. No account, no tracking. Back up any time from Settings.</p><button class="btn primary" data-onb="tour">▶ Show me around</button><button class="btn ghost" data-onb>Skip the tour</button></div>','narrow');
 }
 
 /* Above Target — imported scores (read from uploaded reports or typed in) and the Customize editor.
@@ -428,7 +429,7 @@ function blendedDomains(){
 
 /* ---------- reading an uploaded report ---------- */
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Couldn’t load the reader. Check your connection.'));};document.head.appendChild(s);});}
-var LIBS=window.AT_LIBS||{pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',tess:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'};
+var LIBS={pdf:'vendor/pdfjs/',tess:'vendor/tesseract/tesseract.min.js',tessOpts:{workerPath:'vendor/tesseract/worker.min.js',corePath:'vendor/tesseract/',langPath:'vendor/tesseract/lang',workerBlobURL:false,gzip:true}};
 /* PMI's report shows domain and task bands as colors, not words, so we read the picture too. */
 var CHART_COLORS={'Needs Improvement':[229,69,91],'Below Target':[246,176,28],'Target':[108,196,181],'Above Target':[19,154,144]};
 function colorBand(r,g,b){var best=null,bd=60;for(var k in CHART_COLORS){var c=CHART_COLORS[k],d=Math.sqrt((r-c[0])*(r-c[0])+(g-c[1])*(g-c[1])+(b-c[2])*(b-c[2]));if(d<bd){bd=d;best=k;}}return best;}
@@ -439,8 +440,8 @@ function readChart(canvas,labels){
  /* 1. pie: biggest block of band-colored pixels */
  var G=6,gw=Math.ceil(W/G),gh=Math.ceil(H/G),cell=new Uint16Array(gw*gh);
  for(var y=0;y<H;y+=2)for(var x=0;x<W;x+=2){var i=(y*W+x)*4;if(colorBand(px[i],px[i+1],px[i+2]))cell[Math.floor(y/G)*gw+Math.floor(x/G)]++;}
- var seen=new Uint8Array(gw*gh),best=null;
- for(var c=0;c<cell.length;c++){if(cell[c]<3||seen[c])continue;var st=[c],comp=[];seen[c]=1;while(st.length){var q=st.pop();comp.push(q);var cx=q%gw,cy=(q-cx)/gw;[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dd){var nx=cx+dd[0],ny=cy+dd[1];if(nx<0||ny<0||nx>=gw||ny>=gh)return;var n=ny*gw+nx;if(!seen[n]&&cell[n]>=3){seen[n]=1;st.push(n);}});}
+ var seen=new Uint8Array(gw*gh),best=null,NB=[];for(var ox=-2;ox<=2;ox++)for(var oy=-2;oy<=2;oy++)if(ox||oy)NB.push([ox,oy]);/* bridge the thin white lines between slices */
+ for(var c=0;c<cell.length;c++){if(cell[c]<3||seen[c])continue;var st=[c],comp=[];seen[c]=1;while(st.length){var q=st.pop();comp.push(q);var cx=q%gw,cy=(q-cx)/gw;NB.forEach(function(dd){var nx=cx+dd[0],ny=cy+dd[1];if(nx<0||ny<0||nx>=gw||ny>=gh)return;var n=ny*gw+nx;if(!seen[n]&&cell[n]>=3){seen[n]=1;st.push(n);}});}
   if(!best||comp.length>best.length)best=comp;}
  var doms=labels.filter(function(l){return /^(people|process|business)/i.test(l.t)&&!/:$/.test(l.t.trim());});
  if(best&&best.length>40){
@@ -480,9 +481,14 @@ function pdfRead(file){
 }
 function imageRead(file,onp){
  return (window.Tesseract?Promise.resolve():loadScript(LIBS.tess)).then(function(){
-  return Promise.all([Tesseract.recognize(file,'eng',Object.assign({logger:function(m){if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100));}},LIBS.tessOpts||{})),createImageBitmap(file)]);
+  return createImageBitmap(file);
+ }).then(function(bmp){
+  /* small screenshots: enlarge so the tiny chart labels can be read */
+  var k=Math.min(4,Math.max(1,2400/Math.max(bmp.width,1))),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  var cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(bmp,0,0,cv.width,cv.height);
+  return Tesseract.recognize(cv,'eng',Object.assign({},{logger:function(m){if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100));}},LIBS.tessOpts||{})).then(function(r){return {data:r.data,cv:cv};});
  }).then(function(r){
-  var data=r[0].data,bmp=r[1],cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;cv.getContext('2d').drawImage(bmp,0,0);
+  var data=r.data,cv=r.cv;
   var labels=[];(data.lines||[]).forEach(function(ln){var ws=ln.words||[];ws.forEach(function(w,i){var t=w.text;if(/^task$/i.test(t)&&ws[i+1])t='Task '+ws[i+1].text;if(/^business/i.test(t)&&ws[i+1]&&/^environment/i.test(ws[i+1].text))t='Business Environment'+(/:/.test(ws[i+1].text)?':':'');labels.push({t:t,x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0});});});
   return {text:data.text,chart:readChart(cv,labels)};
  });
@@ -518,7 +524,7 @@ function parseReport(raw,fname){
  if(fr2&&+fr2[2]>=10&&+fr2[1]<=+fr2[2]){d.correct=+fr2[1];d.total=+fr2[2];if(d.pct==='')d.pct=Math.round(d.correct/d.total*100);}
  var ob=t.match(/overall[^.]{0,80}?(above\s+target|below\s+target|needs\s+improvement|target)/i);if(ob)d.band=normBand(ob[1]);
  if(/\bPASS(ED)?\b|congratulations/i.test(t)&&!/\bFAIL/i.test(t))d.result='pass';else if(/\bFAIL(ED)?\b|did not pass/i.test(t))d.result='fail';
- var isPMI=/project management institute|\bPMI\b/i.test(t)&&/\bPMP\b|project management professional/i.test(t);
+ var isPMI=(/project management institute|\bPMI\b/i.test(t)&&/\bPMP\b|project management professional/i.test(t))||(/exam analysis/i.test(t)&&/overall performance/i.test(t));
  if(isPMI&&(/ccrs\.pmi\.org|exam analysis|overall performance|exam breakdown/i.test(t)||((d.result||found)&&!/mock exam|practice exam|simulat/i.test(t)))){d.kind='official';d.source='PMI — PMP exam';}
  var srcs=[['PrepCast','PM PrepCast'],['Prepcore','Prepcore'],['Study Hall','PMI Study Hall'],['TIA','TIA Education'],['Udemy','Udemy'],['Simplilearn','Simplilearn'],['PMTraining','PMTraining'],['Brain Sensei','Brain Sensei'],['Talent Triangle','Talent Triangle'],['Coursera','Coursera'],['Velociteach','Velociteach'],['Exam Simulator','Exam simulator']];
  if(!d.source)srcs.some(function(s){if(t.toLowerCase().indexOf(s[0].toLowerCase())>=0){d.source=s[1];return true;}return false;});
@@ -563,8 +569,8 @@ function importForm(d,msg,editId){
  h+='<label class="fld">Out of<input id="iTotal" type="number" min="0" value="'+esc(d.total)+'"></label>';
  h+='<label class="fld">Overall band'+bandSel('iBand',d.band)+'</label>';
  h+='<label class="fld">Result<select id="iResult"><option value="">—</option><option value="pass"'+(d.result==='pass'?' selected':'')+'>Pass</option><option value="fail"'+(d.result==='fail'?' selected':'')+'>Fail</option></select></label></div>';
- h+='<h4 style="margin-top:8px">By domain</h4><div class="idoms">'+['people','process','be'].map(function(k){var x=d.domains[k]||{};return '<div class="idom"><b>'+DOMAINS[k].label+'</b><label class="fld">%<input id="iP-'+k+'" type="number" min="0" max="100" value="'+esc(x.pct!=null?x.pct:'')+'"></label><label class="fld">Band'+bandSel('iB-'+k,x.band)+'</label></div>';}).join('')+'</div>';
- h+='<details class="itasks"><summary>Task detail (optional — official reports show a band for each task)</summary>'+['people','process','be'].map(function(k){return '<h4>'+DOMAINS[k].label+'</h4>'+ECO_TASKS[k].map(function(t,i){var id=k+':'+(i+1);return '<label class="trow"><span>Task '+(i+1)+' · '+esc(t)+'</span>'+bandSel('iT-'+k+'-'+(i+1),d.tasks[id])+'</label>';}).join('');}).join('')+'</details>';
+ h+='<h4 style="margin-top:8px">By domain</h4><div class="idoms">'+['people','process','be'].map(function(k){var x=d.domains[k]||{};return '<div class="idom"><b>'+esc(DOMAINS[k].label)+'</b><label class="fld">%<input id="iP-'+k+'" type="number" min="0" max="100" value="'+esc(x.pct!=null?x.pct:'')+'"></label><label class="fld">Band'+bandSel('iB-'+k,x.band)+'</label></div>';}).join('')+'</div>';
+ h+='<details class="itasks"><summary>Task detail (optional — official reports show a band for each task)</summary>'+['people','process','be'].map(function(k){return '<h4>'+esc(DOMAINS[k].label)+'</h4>'+ECO_TASKS[k].map(function(t,i){var id=k+':'+(i+1);return '<label class="trow"><span>Task '+(i+1)+' · '+esc(t)+'</span>'+bandSel('iT-'+k+'-'+(i+1),d.tasks[id])+'</label>';}).join('');}).join('')+'</details>';
  h+='<label class="fld">Notes<textarea id="iNotes" rows="2" placeholder="Anything to remember about this attempt">'+esc(d.notes||'')+'</textarea></label>';
  if(pendingFile&&!editId)h+='<label class="tog"><input type="checkbox" id="iKeep" checked> Keep the report file in My Library</label>';
  h+='<div class="row" style="margin-top:14px"><button class="btn primary" data-impsave="'+(editId||'')+'">Save score</button><button class="btn ghost" data-close>Cancel</button></div>';
@@ -577,6 +583,7 @@ function saveImport(editId){
  ['people','process','be'].forEach(function(k){ECO_TASKS[k].forEach(function(_,i){var el=$('#iT-'+k+'-'+(i+1));if(el&&el.value)im.tasks[k+':'+(i+1)]=el.value;});});
  var any=impOverall(im)!=null||im.result||['people','process','be'].some(function(k){return impDomPct(im.domains[k])!=null;});
  if(!any){toast('Add at least an overall score, a result or one domain.');return;}
+ im=deepClean(im,null,null);
  S.imports=S.imports||[];
  var i=S.imports.findIndex(function(x){return x.id===im.id;});
  if(i>=0){im.fileId=S.imports[i].fileId;S.imports[i]=im;}else S.imports.push(im);
@@ -586,7 +593,7 @@ function saveImport(editId){
  else done();
 }
 function domainCoachHtml(k){var c=DOMAIN_COACH[k];if(!c)return '';
- return '<div class="cb"><span class="l">'+DOMAINS[k].label+': what to work on</span><p>'+esc(c.focus)+'</p><p><b>What to look for</b></p><ul>'+c.look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Rules to keep</b></p><ul>'+c.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Where to read more</b></p><ul><li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li><li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li></ul><button class="btn sm primary" data-pdom="'+k+'">Practice '+DOMAINS[k].label+'</button></div>';}
+ return '<div class="cb"><span class="l">'+esc(DOMAINS[k].label)+': what to work on</span><p>'+esc(c.focus)+'</p><p><b>What to look for</b></p><ul>'+c.look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Rules to keep</b></p><ul>'+c.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Where to read more</b></p><ul><li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li><li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li></ul><button class="btn sm primary" data-pdom="'+k+'">Practice '+esc(DOMAINS[k].label)+'</button></div>';}
 function importReportHtml(im){
  var ov=impOverall(im),band=impBand(im);
  var sc={dom:{},pct:ov==null?'—':ov,c:im.correct!=null?im.correct:'',t:im.total||''};
@@ -594,9 +601,9 @@ function importReportHtml(im){
  var pass=im.kind==='official'&&im.result?im.result==='pass':['Target','Above Target'].indexOf(band)>=0;
  var h='<div class="report"><div class="rhead"><div><span class="eyebrow">'+esc(impKindLabel(im.kind))+' · '+esc(im.source)+' · '+fmtDate(im.date+'T12:00:00')+'</span><h2>'+(im.kind==='official'?'Official score report':'Imported score report')+'</h2></div><div class="verdict '+(pass?'ok':'no')+'"><small>'+(im.kind==='official'&&im.result?'Result':'Estimated result')+'</small><b>'+(im.kind==='official'&&im.result?(im.result==='pass'?'Pass':'Fail'):(band?(pass?'On track to pass':'Not yet'):'—'))+'</b><span>Overall: '+(band||'not reported')+'</span></div></div>';
  h+='<div class="legend">'+BANDS.slice().reverse().map(function(b){return '<span><i style="background:'+BAND_COLORS[b]+'"></i>'+b+'</span>';}).join('')+'</div>';
- h+='<div class="rbreak">'+donutBands(bands,ov,im)+'<div class="rdoms">'+['people','process','be'].map(function(k){var x=im.domains&&im.domains[k]||{},b=bands[k];return '<div class="rdom"><i style="background:'+(b?BAND_COLORS[b]:'#cfcfd6')+'"></i><b>'+DOMAINS[k].label+'</b><span>'+(b||'Not reported')+(x.pct!=null?' · '+x.pct+'%':'')+'</span></div>';}).join('')+'</div></div>';
+ h+='<div class="rbreak">'+donutBands(bands,ov,im)+'<div class="rdoms">'+['people','process','be'].map(function(k){var x=im.domains&&im.domains[k]||{},b=bands[k];return '<div class="rdom"><i style="background:'+(b?BAND_COLORS[b]:'#cfcfd6')+'"></i><b>'+esc(DOMAINS[k].label)+'</b><span>'+(b||'Not reported')+(x.pct!=null?' · '+x.pct+'%':'')+'</span></div>';}).join('')+'</div></div>';
  var hasTasks=im.tasks&&Object.keys(im.tasks).length;
- if(hasTasks){h+='<div class="rtasks">'+['people','process','be'].map(function(k){return '<div class="rtg"><h4>'+DOMAINS[k].label+' tasks</h4>'+ECO_TASKS[k].map(function(nm,i){var b=im.tasks[k+':'+(i+1)];var p=b?BAND_VALUES[b]:null;return '<div class="rt"><span class="tn">Task '+(i+1)+'<small>'+esc(nm)+'</small></span><span class="tb">'+(b?'<i style="width:'+p+'%;background:'+BAND_COLORS[b]+'"></i>':'')+'</span><span class="tv">'+(b?'<em class="nt" title="'+b+'">'+b.split(' ').map(function(w){return w[0];}).join('')+'</em>':'<em class="nt">—</em>')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';}
+ if(hasTasks){h+='<div class="rtasks">'+['people','process','be'].map(function(k){return '<div class="rtg"><h4>'+esc(DOMAINS[k].label)+' tasks</h4>'+ECO_TASKS[k].map(function(nm,i){var b=im.tasks[k+':'+(i+1)];var p=b?BAND_VALUES[b]:null;return '<div class="rt"><span class="tn">Task '+(i+1)+'<small>'+esc(nm)+'</small></span><span class="tb">'+(b?'<i style="width:'+p+'%;background:'+BAND_COLORS[b]+'"></i>':'')+'</span><span class="tv">'+(b?'<em class="nt" title="'+b+'">'+b.split(' ').map(function(w){return w[0];}).join('')+'</em>':'<em class="nt">—</em>')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';}
  else h+='<p class="fine">No task detail on this report. Use Edit to add task bands if your report shows them.</p>';
  if(im.notes)h+='<p><b>Notes:</b> '+esc(im.notes)+'</p>';
  var weak=['people','process','be'].filter(function(k){var b=bands[k];return b==='Below Target'||b==='Needs Improvement';});
@@ -620,7 +627,7 @@ function showImportReport(id){var im=(S.imports||[]).filter(function(x){return x
 /* ================= Customize (edit everything) ================= */
 var edKey='QUESTIONS',edItem=null,edQ={search:'',domain:'all'};
 function saveOverrides(){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(contentOverrides));}catch(e){toast('Couldn’t save your edits: storage is full.');}}
-function setContent(k,v){contentOverrides[k]=v;window[k]=v;saveOverrides();}
+function setContent(k,v){v=deepClean(v,k,null);contentOverrides[k]=v;window[k]=v;saveOverrides();}
 function resetContent(k){delete contentOverrides[k];window[k]=JSON.parse(JSON.stringify(CONTENT_ORIG[k]));saveOverrides();}
 function edMeta(){return EDITABLE.filter(function(e){return e.k===edKey;})[0];}
 function isMap(v){return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length&&Object.keys(v).every(function(k){return v[k]&&typeof v[k]==='object';});}
@@ -685,8 +692,8 @@ function qEdits(){var o=contentOverrides.__questions||(contentOverrides.__questi
 function drawQEditor(){
  var list=QUESTIONS.filter(function(q){return (edQ.domain==='all'||q.domain===edQ.domain)&&(!edQ.search||(q.prompt+' '+q.task+' '+q.id).toLowerCase().indexOf(edQ.search.toLowerCase())>=0);});
  var h='<div class="card"><div class="edhead"><div><span class="eyebrow">Questions</span><h3>Question bank · '+QUESTIONS.length+' questions</h3></div>'+(contentOverrides.__questions?'<button class="btn sm ghost" data-edreset>Reset to original</button>':'')+'</div>';
- h+='<div class="filters"><label>Search<input id="qSearch" value="'+esc(edQ.search)+'" placeholder="words in the question"></label><label>Domain<select id="qDom"><option value="all">All</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(edQ.domain===k?' selected':'')+'>'+DOMAINS[k].label+'</option>';}).join('')+'</select></label><button class="btn primary" data-qnew>+ New question</button></div>';
- h+='<div class="edrows" style="margin-top:12px">'+list.slice(0,40).map(function(q){return '<div class="edrow"><span><small class="chip">'+DOMAINS[q.domain].label+'</small>'+(q.__gen?'<small class="chip ghost">auto-generated</small>':'')+esc(q.__gen?(q.mnemonic||q.id)+' (numbers change each time)':q.prompt).slice(0,120)+'</span><div><button class="btn sm" data-qedit="'+q.id+'">Edit</button><button class="btn sm ghost" data-qdel="'+q.id+'">✕</button></div></div>';}).join('')+(list.length>40?'<p class="fine">Showing 40 of '+list.length+'. Search to narrow it down.</p>':'')+'</div></div>';
+ h+='<div class="filters"><label>Search<input id="qSearch" value="'+esc(edQ.search)+'" placeholder="words in the question"></label><label>Domain<select id="qDom"><option value="all">All</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(edQ.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label><button class="btn primary" data-qnew>+ New question</button></div>';
+ h+='<div class="edrows" style="margin-top:12px">'+list.slice(0,40).map(function(q){return '<div class="edrow"><span><small class="chip">'+esc(DOMAINS[q.domain].label)+'</small>'+(q.__gen?'<small class="chip ghost">auto-generated</small>':'')+esc(q.__gen?(q.mnemonic||q.id)+' (numbers change each time)':q.prompt).slice(0,120)+'</span><div><button class="btn sm" data-qedit="'+q.id+'">Edit</button><button class="btn sm ghost" data-qdel="'+q.id+'">✕</button></div></div>';}).join('')+(list.length>40?'<p class="fine">Showing 40 of '+list.length+'. Search to narrow it down.</p>':'')+'</div></div>';
  if(edItem)h+=qFormHtml(edItem==='__new'?null:qById(edItem));
  $('#edMain').innerHTML=h;
  $('#qSearch').oninput=function(e){edQ.search=e.target.value;var pos=e.target.selectionStart;drawQEditor();var s=$('#qSearch');s.focus();s.setSelectionRange(pos,pos);};
@@ -696,7 +703,7 @@ function drawQEditor(){
 function qFormHtml(q){
  var gen=q&&q.__gen;var x=q&&!gen?q:{domain:q?q.domain:'people',task:q?q.task:'',type:q?q.type:'situational',prompt:'',choices:['','','',''],correct:0,explain:'',mnemonic:q?q.mnemonic||'':'',patterns:q?q.patterns||[]:[]};
  var h='<div class="card edform"><span class="eyebrow">'+(q?'Edit question':'New question')+'</span>'+(gen?'<p class="fine">This is an auto-generated question whose numbers change each time. Saving here replaces it with one fixed question.</p>':'');
- h+='<div class="iform"><label class="fld">Domain<select id="qfDomain">'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(x.domain===k?' selected':'')+'>'+DOMAINS[k].label+'</option>';}).join('')+'</select></label>';
+ h+='<div class="iform"><label class="fld">Domain<select id="qfDomain">'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(x.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
  h+='<label class="fld">ECO task<select id="qfTask">'+ECO_TASKS[x.domain].map(function(n,i){var v='Task '+(i+1)+' — '+n;return '<option'+(String(x.task).indexOf('Task '+(i+1)+' ')===0?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';
  h+='<label class="fld">Type<select id="qfType">'+['situational','knowledge','formula'].map(function(t){return '<option'+(x.type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label></div>';
  h+='<label class="fld">Question<textarea id="qfPrompt" rows="3">'+esc(x.prompt)+'</textarea></label>';
@@ -747,9 +754,145 @@ function extraClick(t,ds){
  return false;
 }
 
+/* ================= Help Center, guided tour, search ================= */
+var ICONS={
+ wave:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11a1.5 1.5 0 0 1 3 0v3a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 14a1.6 1.6 0 0 1 2.6-1.8L7 13.5"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ bars:'<path d="M4 6h10M4 12h16M4 18h7"/>',flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',doc:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+ bulb:'<path d="M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3z"/><path d="M10 21h4"/>',steps:'<path d="M4 20h4v-4h4v-4h4V8h4"/>',clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+ upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+ cards:'<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',cart:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M12 12v6M9 15l3 3 3-3"/>',
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',cloud:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/>'
+};
+function icon(n,cls){return '<svg viewBox="0 0 24 24" class="'+(cls||'')+'">'+(ICONS[n]||ICONS.help)+'</svg>';}
+var TAB_GUIDE=[
+ {tab:'dashboard',icon:'target',t:'Dashboard',d:'Readiness ring, your numbers, the weakest area, score trend and every report.'},
+ {tab:'method',icon:'bulb',t:'PMP Mindset',d:'Mindset themes, the Decision Hierarchy, rules, the drill, signal words, flows, traps and formulas.'},
+ {tab:'exams',icon:'clock',t:'Exams',d:'Diagnostic and timed mocks scored like PMI, plus scores you import from anywhere.'},
+ {tab:'practice',icon:'check',t:'Practice',d:'Rounds by domain, type or task with coaching on every miss.'},
+ {tab:'flashcards',icon:'cards',t:'Flashcards',d:'Five decks to flip through, from formulas to the Decision Hierarchy.'},
+ {tab:'library',icon:'book',t:'My Library',d:'Your own guides and course files, stored on this device.'},
+ {tab:'materials',icon:'cart',t:'Get Materials',d:'Where to get the official guides and approved training.'},
+ {tab:'customize',icon:'edit',t:'Customize',d:'Edit every question, rule, flow, setting and link.'},
+ {tab:'settings',icon:'user',t:'Settings',d:'Profile, theme, install, backup and reset.'}
+];
+function openHelp(){
+ var h='<div class="help"><div class="hhero"><div class="hhicon">'+icon('help')+'</div><div><span class="eyebrow">Help Center</span><h2>How can we help?</h2><p>Take the full tour, jump into a guide for any tab, or search for anything.</p></div></div>';
+ h+='<div class="row"><button class="btn primary" data-tour-start="0">▶ Take the full tour</button><button class="btn" data-help-search>Search the app</button></div>';
+ h+='<h3 class="gh">Guides for every tab</h3><div class="hgrid">'+TAB_GUIDE.map(function(g){return '<button class="hcard" data-tour-tab="'+g.tab+'"><span class="hci">'+icon(g.icon)+'</span><b>'+esc(g.t)+'</b><span>'+esc(g.d)+'</span><em>Show me →</em></button>';}).join('')+'</div>';
+ h+='<h3 class="gh">The Decision Hierarchy in one picture</h3><div class="hlad">'+LADDER.map(function(r,i){return '<div style="--c:'+col(r.c)+'"><b>'+(i+1)+'</b><span>'+esc(r.n)+'</span></div>';}).join('<i>→</i>')+'<div class="jump"><b>!</b><span>'+esc(RED_LINES.t)+'</span></div></div>';
+ h+='<h3 class="gh">Common questions</h3>'+HELP_FAQ.map(function(f,i){return '<details class="mq"'+(i===0?' open':'')+'><summary>'+esc(f[0])+'</summary><p class="dim" style="margin:8px 0 0">'+esc(f[1])+'</p></details>';}).join('');
+ h+='<p class="fine">Keyboard: / or Ctrl+K to search · ? for help · arrow keys move through the tour · Esc closes.</p></div>';
+ modal(h,'wide');
+}
+/* ---------- guided tour ---------- */
+var tour=null;
+function startTour(i,only){
+ closeModal();
+ var steps=TOUR.map(function(s,ix){return {s:s,ix:ix};});
+ if(only)steps=steps.filter(function(x){return x.s.tab===only;});
+ if(!steps.length)return;
+ tour={steps:steps,i:Math.max(0,Math.min(i||0,steps.length-1))};drawTour();
+}
+function endTour(){tour=null;var o=$('#tour');if(o)o.remove();window.removeEventListener('resize',drawTour);}
+function drawTour(){
+ if(!tour)return;var st=tour.steps[tour.i].s;
+ if(current!==st.tab)go(st.tab);
+ var o=$('#tour');if(!o){o=document.createElement('div');o.id='tour';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o);window.addEventListener('resize',drawTour);}
+ var el=null;if(st.sel)$$(st.sel).some(function(x){if(x.offsetParent||getComputedStyle(x).position==='fixed'){el=x;return true;}return false;});
+ var spot='',r=null,pad=8;
+ if(el){el.scrollIntoView({block:'center',behavior:'instant'});r=el.getBoundingClientRect();
+  spot='<div class="tspot" style="top:'+(r.top-pad)+'px;left:'+(r.left-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px"></div>';}
+ var n=tour.steps.length,ix=tour.i;
+ var card='<div class="tcard '+(el?'placed':'center')+'">';
+ card+='<div class="tci">'+icon(st.icon)+'<span>'+(ix+1)+' / '+n+'</span></div><h3>'+esc(st.t)+'</h3><p>'+esc(st.d)+'</p>';
+ card+='<div class="tdots">'+tour.steps.map(function(_,k){return '<i class="'+(k===ix?'on':k<ix?'done':'')+'"></i>';}).join('')+'</div>';
+ card+='<div class="tnav"><button class="btn sm ghost" data-tour-end>Skip tour</button><span></span><button class="btn sm" data-tour-prev '+(ix===0?'disabled':'')+'>← Back</button><button class="btn sm primary" data-tour-next>'+(ix===n-1?'Finish ✓':'Next →')+'</button></div></div>';
+ o.innerHTML='<div class="tshade'+(el?' has':'')+'"></div>'+spot+card;
+ if(el){/* place the card where it fits: below, above, or the far corner — always fully on screen */
+  var c=$('.tcard',o),ch=c.offsetHeight,cw=c.offsetWidth,W=window.innerWidth,H=window.innerHeight,top;
+  if(r.bottom+pad+12+ch<=H-8)top=r.bottom+pad+12;else if(r.top-pad-12-ch>=8)top=r.top-pad-12-ch;else top=(r.top+r.height/2<H/2)?H-ch-12:12;
+  var left=Math.max(12,Math.min(W-cw-12,r.left));
+  c.style.top=top+'px';c.style.left=left+'px';
+ }
+ var nb=$('[data-tour-next]',o);if(nb)nb.focus({preventScroll:true});
+}
+/* ---------- search ---------- */
+var libCache=[];
+function refreshLibCache(){libAll().then(function(l){libCache=l.map(function(f){return {id:f.id,name:f.name,tag:f.tag};});}).catch(function(){});}
+var ACTIONS=[
+ ['Start the diagnostic','baseline first exam test 30',function(){startExam('diagnostic');}],
+ ['Take a 60-question mock','mock exam timed practice test',function(){startExam('mock60');}],
+ ['Take a full-length 180-question mock','full mock exam 240 minutes',function(){startExam('mock180');}],
+ ['Upload a score report','import score official pmp result pdf screenshot mock other site',function(){openImport();}],
+ ['Enter a score by hand','import manual score add result',function(){pendingFile=null;importForm(null,'Copy the numbers from your report.');}],
+ ['Start a practice round','practice questions quiz drill',function(){go('practice');}],
+ ['Drill my weakest patterns','weak patterns drill fix',function(){startExam('weak');}],
+ ['Add a file to My Library','upload pdf book guide document library',function(){go('library');setTimeout(function(){var i=$('#libIn');if(i)i.click();},50);}],
+ ['Back up my progress','backup export save cloud move device',function(){go('settings');}],
+ ['Load a backup','restore import backup device',function(){go('settings');}],
+ ['Install the app','install home screen offline pwa desktop',function(){go('settings');}],
+ ['Set my exam date','exam date countdown profile',function(){go('settings');}],
+ ['Switch to dark mode','theme dark light',function(){go('settings');}],
+ ['Add my own question','new question custom edit bank',function(){edKey='QUESTIONS';edItem='__new';go('customize');}],
+ ['Edit app content','customize edit change rules flows settings',function(){go('customize');}],
+ ['Take the guided tour','tour help walkthrough guide wizard',function(){startTour(0);}],
+ ['Open the Help Center','help faq questions support',function(){openHelp();}],
+ ['Try the Hierarchy drill','drill decision hierarchy practice steps',function(){methodTab='drill';go('method');}],
+ ['Erase my progress','reset start over clear',function(){go('settings');}]
+];
+function searchIndex(){
+ var r=[];
+ Object.keys(TITLES).forEach(function(k){r.push({g:'Go to',t:TITLES[k],h:TITLES[k]+' tab page',run:function(){go(k);}});});
+ ACTIONS.forEach(function(a){r.push({g:'Do',t:a[0],h:a[0]+' '+a[1],run:a[2]});});
+ libCache.forEach(function(f){r.push({g:'My Library',t:f.name,s:f.tag||'',h:f.name+' '+(f.tag||'')+' file document pdf',run:function(){go('library');openFile(f.id);}});});
+ S.attempts.forEach(function(a){var sc=score(a.items);r.push({g:'Score reports',t:a.title+' · '+sc.pct+'%',s:fmtDate(a.date),h:a.title+' report score '+fmtDate(a.date),run:function(){showReport(a.id);}});});
+ (S.imports||[]).forEach(function(im){r.push({g:'Score reports',t:im.source+' · '+impKindLabel(im.kind),s:fmtDate(im.date+'T12:00:00'),h:im.source+' '+impKindLabel(im.kind)+' imported official report',run:function(){showImportReport(im.id);}});});
+ var mt=function(t,sub){return function(){methodTab=sub;go('method');};};
+ LADDER.forEach(function(x,i){r.push({g:'PMP Mindset',t:'Step '+(i+1)+': '+x.n,s:x.q,h:'decision hierarchy step '+x.n+' '+x.q+' '+x.d,run:mt('','ladder')});});
+ r.push({g:'PMP Mindset',t:RED_LINES.t,s:RED_LINES.d,h:RED_LINES.t+' '+RED_LINES.d+' escalate ethics safety fraud',run:mt('','ladder')});
+ MINDSET_THEMES.forEach(function(x){r.push({g:'PMP Mindset',t:x.t,s:x.d,h:'theme '+x.t+' '+x.d,run:mt('','overview')});});
+ MINDSET_RULES.forEach(function(g){g.r.forEach(function(x){r.push({g:'Mindset rules',t:x[0],s:x[1],h:x[0]+' '+x[1]+' '+g.g,run:mt('','rules')});});});
+ SIGNALS.forEach(function(x){r.push({g:'Signal words',t:x.w,s:x.m,h:'signal word '+x.w+' '+x.m+' '+x.d,run:mt('','signals')});});
+ Object.keys(FLOWS).forEach(function(k){r.push({g:'Decision flows',t:FLOWS[k].t,h:'flow flowchart decision tree '+FLOWS[k].t,run:function(){walkFlow(k);}});});
+ TRAPS.forEach(function(x){r.push({g:'Traps',t:x[0],s:x[1],h:'trap '+x[0]+' '+x[1],run:mt('','traps')});});
+ GLOSSARY.forEach(function(x){r.push({g:'Formulas & terms',t:x[0],s:x[1],h:'formula term glossary '+x[0]+' '+x[1],run:mt('','glossary')});});
+ Object.keys(ECO_TASKS).forEach(function(d){ECO_TASKS[d].forEach(function(t,i){r.push({g:'Practice a task',t:DOMAINS[d].label+' Task '+(i+1)+': '+t,h:'eco task '+t+' '+DOMAINS[d].label,run:function(){go('practice');startPractice(d+':'+(i+1));}});});});
+ QUESTIONS.forEach(function(q){if(q.__gen)return;r.push({g:'Questions',t:q.prompt.slice(0,90)+(q.prompt.length>90?'…':''),s:DOMAINS[q.domain].label,h:q.prompt+' '+q.choices.join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
+ TOUR.forEach(function(x,i){r.push({g:'Help',t:x.t,s:x.d,h:'help how '+x.t+' '+x.d,run:function(){startTour(i);}});});
+ HELP_FAQ.forEach(function(x){r.push({g:'Help',t:x[0],s:x[1],h:'faq help '+x[0]+' '+x[1],run:function(){openHelp();}});});
+ return r;
+}
+var srch={items:[],sel:0};
+function doSearch(q){
+ var box=$('#searchRes');q=String(q||'').trim().toLowerCase();
+ if(!q){box.innerHTML='';box.classList.remove('on');srch.items=[];return;}
+ var terms=q.split(/\s+/);
+ var hits=searchIndex().map(function(x){var hay=(x.t+' '+(x.s||'')+' '+x.h).toLowerCase();if(!terms.every(function(t){return hay.indexOf(t)>=0;}))return null;var sc=0,tl=x.t.toLowerCase();if(tl.indexOf(q)===0)sc+=10;else if(tl.indexOf(q)>=0)sc+=6;terms.forEach(function(t){if(tl.indexOf(t)>=0)sc+=2;});if(x.g==='Go to'||x.g==='Do')sc+=3;if(x.g==='Questions')sc-=2;return {x:x,sc:sc};}).filter(Boolean).sort(function(a,b){return b.sc-a.sc;}).slice(0,14).map(function(h){return h.x;});
+ srch.items=hits;srch.sel=0;
+ if(!hits.length){box.innerHTML='<div class="sempty">No matches for “'+esc(q)+'”.</div>';box.classList.add('on');return;}
+ var last='';box.innerHTML=hits.map(function(x,i){var hd=x.g!==last?'<div class="sg">'+esc(x.g)+'</div>':'';last=x.g;return hd+'<button class="sr'+(i===0?' on':'')+'" data-sr="'+i+'"><b>'+esc(x.t)+'</b>'+(x.s?'<span>'+esc(String(x.s).slice(0,110))+'</span>':'')+'</button>';}).join('');
+ box.classList.add('on');
+}
+function runSearch(i){var x=srch.items[i];if(!x)return;var inp=$('#searchBox');inp.value='';doSearch('');inp.blur();document.body.classList.remove('searching');closeModal();x.run();}
+function helpClick(t,ds){
+ if('helpOpen' in ds){openHelp();return true;}
+ if(ds.tourStart!=null){startTour(+ds.tourStart);return true;}
+ if(ds.tourTab){startTour(0,ds.tourTab);return true;}
+ if('tourNext' in ds){if(tour.i<tour.steps.length-1){tour.i++;drawTour();}else{endTour();toast('Tour complete. The ? button brings it back.');}return true;}
+ if('tourPrev' in ds){if(tour.i>0){tour.i--;drawTour();}return true;}
+ if('tourEnd' in ds){endTour();return true;}
+ if(ds.sr!=null){runSearch(+ds.sr);return true;}
+ if('helpSearch' in ds){closeModal();var b=$('#searchBox');document.body.classList.add('searching');b.focus();return true;}
+ if('searchToggle' in ds){document.body.classList.add('searching');$('#searchBox').focus();return true;}
+ return false;
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click',function(e){
  var t=e.target.closest('button,a,label');if(!t)return;var ds=t.dataset;
+ if(helpClick(t,ds))return;
  if(extraClick(t,ds))return;
  if(t.closest('.nav')&&ds.tab){go(ds.tab);return;}
  if(ds.go){closeModal();go(ds.go);return;}
@@ -784,9 +927,19 @@ document.addEventListener('click',function(e){
  if('install' in ds&&installEvt){installEvt.prompt();installEvt.userChoice.then(function(){installEvt=null;rSettings();});return;}
  if(ds.export){exportBackup(ds.export==='full');return;}
  if('reset' in ds){if(confirm('Erase all progress on this device? This can’t be undone.')){var th=S.theme;S=blank();S.theme=th;S.profile.onboarded=true;save();updChrome();render(current);toast('Progress erased');}return;}
- if('onb' in ds){S.profile.name=($('#oName').value||'').trim();S.profile.examDate=$('#oDate').value||'';S.profile.onboarded=true;save();closeModal();updChrome();render(current);return;}
+ if('onb' in ds){S.profile.name=($('#oName').value||'').trim();S.profile.examDate=$('#oDate').value||'';S.profile.onboarded=true;save();closeModal();updChrome();render(current);if(ds.onb==='tour')startTour(0);return;}
 });
 document.addEventListener('keydown',function(e){
+ var typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+ if(tour){if(e.key==='Escape'){endTour();}else if(e.key==='ArrowRight'){var nb=$('[data-tour-next]');if(nb)nb.click();e.preventDefault();}else if(e.key==='ArrowLeft'){var pb=$('[data-tour-prev]');if(pb&&!pb.disabled)pb.click();e.preventDefault();}return;}
+ if(document.activeElement&&document.activeElement.id==='searchBox'){
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!srch.items.length)return;srch.sel=(srch.sel+(e.key==='ArrowDown'?1:-1)+srch.items.length)%srch.items.length;$$('.sr').forEach(function(b,i){b.classList.toggle('on',i===srch.sel);});var on=$('.sr.on');if(on)on.scrollIntoView({block:'nearest'});return;}
+  if(e.key==='Enter'){e.preventDefault();runSearch(srch.sel);return;}
+  if(e.key==='Escape'){e.target.value='';doSearch('');e.target.blur();document.body.classList.remove('searching');return;}
+  return;
+ }
+ if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!typing)){e.preventDefault();document.body.classList.add('searching');$('#searchBox').focus();return;}
+ if(e.key==='?'&&!typing&&!(run&&!run.done)){e.preventDefault();openHelp();return;}
  if(e.key==='Escape'&&$('#modal').classList.contains('on')){closeModal();return;}
  if(run&&!run.done&&!$('#modal').classList.contains('on')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
   var k=e.key.toLowerCase();var map={a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3};
@@ -800,6 +953,8 @@ window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(
 
 /* ---------------- boot ---------------- */
 load();applyTheme();updChrome();
+(function(){var sb=$('#searchBox');sb.addEventListener('input',function(){doSearch(sb.value);});sb.addEventListener('focus',function(){refreshLibCache();if(sb.value)doSearch(sb.value);});
+ document.addEventListener('click',function(e){if(!e.target.closest('#searchWrap')){var r=$('#searchRes');if(r)r.classList.remove('on');if(!sb.value)document.body.classList.remove('searching');}});refreshLibCache();})();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}

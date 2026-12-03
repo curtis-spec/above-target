@@ -34,7 +34,13 @@
   <div class="daypill"><b id="sideDays">—</b><span>days to<br>exam</span></div>
  </aside>
  <div class="main">
-  <header class="top"><div><h1 id="pageTitle">Dashboard</h1><p id="topSub"></p></div><div class="tchip"><b id="topDays">—</b><span>days left</span></div></header>
+  <header class="top"><div class="ttl"><h1 id="pageTitle">Dashboard</h1><p id="topSub"></p></div>
+   <div class="tools">
+    <div class="searchwrap" id="searchWrap" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchBox" type="search" placeholder="Search the app, your files, rules…" aria-label="Search the app" autocomplete="off"><kbd>/</kbd><div class="searchres" id="searchRes" role="listbox"></div></div>
+    <button class="iconbtn stoggle" data-search-toggle aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button class="iconbtn help" id="helpBtn" data-help-open aria-label="Help and guided tour"><b>?</b><span>Help</span></button>
+    <div class="tchip"><b id="topDays">—</b><span>days left</span></div>
+   </div></header>
   <main class="wrap">
    <section class="panel" id="p-dashboard"></section>
    <section class="panel" id="p-method"></section>

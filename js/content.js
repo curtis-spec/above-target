@@ -226,3 +226,45 @@ var DOMAIN_COACH={
  process:{focus:'Planning and delivering the work: scope, schedule, cost, quality, resources, procurement and closure.',look:['Formulas: label PV, EV and AC before you calculate.','Predictive vs. adaptive: which world is the question in?','Closure, acceptance and handover readiness.'],rules:['Velocity forecasts; it is never a target.','Build quality in early.','Close formally, even when cancelled.'],pm:'Scope, Schedule, Finance and Resources performance domains; tailoring; Appendix on procurement',apg:'Life cycles; backlog refinement; measurements in agile projects; contracts'},
  be:{focus:'Governance, compliance, change, risk and the world outside the project.',look:['A change request: formal process (predictive) or backlog (agile)?','A risk that has happened: use the planned response first.','Safety, law, fraud or ethics: Jump to Escalate.'],rules:['Every change goes through the process, however urgent.','A risk that happens: use the planned response first.','Ethics, safety, fraud and law jump to Escalate.'],pm:'Governance and Risk performance domains; sustainability; organizational structures',apg:'Organizational change; agile and the PMO'}
 };
+
+/* ---------- Help: guided tour and help center ---------- */
+/* Each step: tab to open, sel = what to spotlight (CSS selector, optional), icon, title, text. */
+var TOUR=[
+ {tab:'dashboard',sel:'',icon:'wave',t:'Welcome to Above Target',d:'This quick tour shows every tab, button and feature. Use Next and Back, or press the arrow keys. You can leave at any time and restart it from the ? button.'},
+ {tab:'dashboard',sel:'.nav',icon:'menu',t:'Your sidebar',d:'Every part of the app lives here: Dashboard, PMP Mindset, Exams, Practice, Flashcards, My Library, Get Materials, Customize and Settings. On a phone it becomes a scrolling bar at the top.'},
+ {tab:'dashboard',sel:'#searchWrap,.stoggle',icon:'search',t:'Search anything',d:'Type to find a tab, an action (like “back up” or “upload score”), a mindset rule, a formula, a question or a file in your library. Shortcut: press / or Ctrl+K (⌘K on a Mac).'},
+ {tab:'dashboard',sel:'#helpBtn',icon:'help',t:'Help is always here',d:'The ? button opens the Help Center: guides for every tab, answers to common questions, and this tour.'},
+ {tab:'dashboard',sel:'.hero',icon:'target',t:'Your readiness at a glance',d:'The ring is your overall readiness, weighted the way the exam is: People 33%, Process 41%, Business Environment 26%. The main button starts the right next exam for you.'},
+ {tab:'dashboard',sel:'.strip',icon:'chart',t:'Your numbers',d:'Questions answered, overall accuracy, exams taken (including scores you import) and days left until your exam.'},
+ {tab:'dashboard',sel:'.ticker',icon:'bolt',t:'Rules on repeat',d:'A slow scroll of the rules that win points. Hover over it to pause.'},
+ {tab:'dashboard',sel:'[data-tour="readiness"]',icon:'bars',t:'Readiness by domain',d:'Each bar blends your answers here with your imported scores. Colors match PMI’s bands: Above Target, Target, Below Target, Needs Improvement.'},
+ {tab:'dashboard',sel:'[data-tour="focus"],[data-tour="readiness"]',icon:'flag',t:'Area that needs the most work',d:'Once you have scores, a card here shows your weakest domain, what to look for in it, and a button that starts practice there.'},
+ {tab:'dashboard',sel:'[data-tour="reports"]',icon:'doc',t:'Score reports',d:'Every exam, scored practice round and imported score. Tap one to open its PMI-style report.'},
+ {tab:'method',sel:'.subnav',icon:'bulb',t:'PMP Mindset',d:'Eight sections: Mindset themes, the Decision Hierarchy, Mindset rules, the Hierarchy drill, Signal words, Decision flows, Traps, and Formulas & terms.'},
+ {tab:'method',sel:'.themes',icon:'bulb',t:'Think like the exam thinks',d:'Ten themes that describe how a well-run project behaves. Read these first.'},
+ {tab:'method',sel:'.mapgrid',icon:'steps',t:'The Decision Hierarchy',d:'Assess → Collaborate → Act → Escalate → Document, with Jump to Escalate for safety, fraud, law, contracts and ethics. Most situational questions come down to picking the right step.'},
+ {tab:'exams',sel:'.examgrid',icon:'clock',t:'Exams',d:'A 30-question diagnostic, a 60-question mock and a full 180-question mock, each timed at the real pace. Untick Timed to go at your own speed.'},
+ {tab:'exams',sel:'[data-tour="import"]',icon:'upload',t:'Add scores from elsewhere',d:'Upload your official PMP result, a mock exam from another site or a course assessment — PDF, screenshot or saved page. The app reads it, you check it, and it joins your readiness.'},
+ {tab:'exams',sel:'[data-tour="how"]',icon:'doc',t:'Scored like PMI',d:'Every exam gets an overall band, a band per domain and a bar for every task, then a review of only the questions you missed: the signal word, the right step in the Decision Hierarchy, what to look for and where to read.'},
+ {tab:'practice',sel:'.filters',icon:'check',t:'Practice with instant coaching',d:'Choose a domain, a question type and how many questions. You see the coaching the moment you miss one. “Score this round” gives you a report.'},
+ {tab:'practice',sel:'.taskpick',icon:'list',t:'Drill one task',d:'Every task in the Exam Content Outline, with the number of questions available. Tap one to drill just that task.'},
+ {tab:'flashcards',sel:'.fcard',icon:'cards',t:'Flashcards',d:'Tap the card to flip it. Decks: formulas and terms, mindset rules, the Decision Hierarchy, signal words, and spot-it rules.'},
+ {tab:'library',sel:'#drop',icon:'book',t:'My Library',d:'Add the guides and course materials you own. They stay on this device, open right inside the app, and can be labelled.'},
+ {tab:'materials',sel:'.mats',icon:'cart',t:'Get Materials',d:'Where to get the PMBOK® Guide, the Agile Practice Guide and PMI-approved training. Then upload them to My Library.'},
+ {tab:'customize',sel:'.edlist',icon:'edit',t:'Customize everything',d:'Edit any question, rule, flow, coaching note, score setting, link — even this tour. Every section can be reset to the original.'},
+ {tab:'settings',sel:'[data-tour="profile"]',icon:'user',t:'Your profile',d:'Your name, exam date and light or dark theme.'},
+ {tab:'settings',sel:'[data-tour="install"]',icon:'phone',t:'Install the app',d:'Put Above Target on your home screen or desktop. Once installed it works offline.'},
+ {tab:'settings',sel:'[data-tour="backup"]',icon:'cloud',t:'Back up and move devices',d:'Save a backup file to any cloud you use and load it on another device. Your progress never leaves your device otherwise.'},
+ {tab:'dashboard',sel:'',icon:'target',t:'You’re ready to climb',d:'Start with the diagnostic, read the Decision Hierarchy, and add any scores you already have. The ? button brings this tour back any time.'}
+];
+var HELP_FAQ=[
+ ['Where is my data stored?','Only on this device, in your browser. Nothing is sent to a server. Use Settings → Back up to copy it to a cloud folder or another device.'],
+ ['How is my readiness calculated?','Your last 60 answers in each domain here, blended with your five most recent imported scores. Official PMI results count double. Domains are weighted 33 / 41 / 26 like the exam.'],
+ ['How do score bands work?','Above Target, Target, Below Target and Needs Improvement, set at the cut-offs in Customize → Score band cut-offs. They are an estimate; PMI does not publish its passing standard.'],
+ ['Can it read my official PMP score report?','Yes. Upload the PDF or a screenshot from Exams → Add a score from elsewhere. PMI shows domain results as colors, so the app reads the chart, then you confirm what it found.'],
+ ['What feedback do I get after an exam?','Only the questions you missed, each with what you missed, the signal word, the right step in the Decision Hierarchy, how not to miss it on test day, and where to read in the PMBOK® Guide 8th ed. or the Agile Practice Guide.'],
+ ['Can I add my own questions?','Yes. Customize → Question bank → New question. You can edit or delete any built-in question too.'],
+ ['How do I install it?','Settings → Install. On iPhone or iPad, use Safari’s Share button → Add to Home Screen.'],
+ ['Does it work offline?','Yes, once it has loaded once (or been installed). Reading screenshots also works offline after the first use.'],
+ ['Is this from PMI?','No. Above Target is an independent study tool. PMI, PMP and PMBOK are registered marks of the Project Management Institute, Inc.']
+];
