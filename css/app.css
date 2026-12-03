@@ -112,10 +112,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 /* method */
 .intro h2{font-size:32px}
 .ladder{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
-.rung{display:grid;grid-template-columns:150px 1fr;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.rung{display:grid;grid-template-columns:190px 1fr;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
 .rn{background:var(--c);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:16px 18px}
 .rn b{font-family:var(--display);font-weight:400;font-size:40px;line-height:1;opacity:.55}
-.rn span{font-family:var(--display);font-weight:400;font-size:28px;text-transform:uppercase;letter-spacing:.5px}
+.rn span{font-family:var(--display);font-weight:400;font-size:26px;text-transform:uppercase;letter-spacing:.5px}
 .rb{padding:16px 20px}.rb p{color:var(--dim)}
 .rx{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rx span{background:var(--surface2);border-radius:12px;padding:9px 12px;font-size:13px}
@@ -251,7 +251,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .mrules{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
 .mr{background:var(--surface2);border-radius:14px;padding:12px 14px;border-left:4px solid var(--red)}.mr b{display:block;margin-bottom:3px}.mr span{font-size:13.5px;color:var(--dim)}
 .drungs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.drung{border:2px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 6px;cursor:pointer;font-weight:700;font-family:var(--display);font-size:20px;text-transform:uppercase;letter-spacing:.4px}
+.drung{border:2px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 6px;cursor:pointer;font-weight:700;font-family:var(--display);font-size:clamp(14px,1.6vw,20px);overflow-wrap:anywhere;text-transform:uppercase;letter-spacing:.4px}
 .drung b{display:block;font-size:13px;font-family:var(--body);color:var(--c)}.drung:hover{border-color:var(--c)}
 .drung.right{background:var(--ok);border-color:var(--ok);color:#fff}.drung.right b{color:#fff}.drung.wrong{background:var(--red);border-color:var(--red);color:#fff}.drung.wrong b{color:#fff}
 @media (max-width:620px){.drungs{grid-template-columns:repeat(3,1fr)}}
