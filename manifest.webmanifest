@@ -1,7 +1,7 @@
 {
   "name": "Above Target — Study studio for the PMP® exam",
   "short_name": "Above Target",
-  "description": "The 5R decision method, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.",
+  "description": "The PMP Mindset and Decision Hierarchy, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.",
   "start_url": "./#dashboard",
   "scope": "./",
   "display": "standalone",
