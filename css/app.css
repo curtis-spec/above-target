@@ -343,3 +343,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .fcard .acr{display:block;margin:10px auto 0;font-size:clamp(14px,1.6vw,17px);font-weight:500;opacity:.85;line-height:1.5;max-width:640px}
 .fcard .acr b{font-weight:700}
 .tbl th .acr{display:block;font-weight:500;font-size:12.5px;color:var(--dim);margin-top:2px}.tbl th .acr b{font-weight:600}
+/* chart text: never inherit the icon outline style */
+.donut text,.trend text{stroke:none;paint-order:normal}
+.donut circle{stroke:var(--border);stroke-width:1}
+.dl{font:600 13px var(--body);fill:var(--text)}
+.dc{font-family:var(--display);font-size:34px;fill:var(--text);letter-spacing:.5px}
+.ds{font:500 12px var(--body);fill:var(--dim)}
+.tl{font:600 11px var(--body)}
