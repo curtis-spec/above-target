@@ -1,0 +1,17 @@
+{
+  "name": "Above Target — Study studio for the PMP® exam",
+  "short_name": "Above Target",
+  "description": "The 5R decision method, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#23233c",
+  "theme_color": "#23233c",
+  "orientation": "any",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Above Target — Study studio for the PMP® exam</title>
+<meta name="description" content="A free, private study studio for the PMP® exam: the 5R decision method, practice with coaching on every miss, PMI-style score reports and a personal library for your own guides.">
+<meta name="theme-color" content="#23233c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Above Target">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+ <aside class="side">
+  <div class="brand"><div class="mark">AT</div><div><b>Above<br>Target</b><small>Study studio for the PMP® exam</small></div></div>
+  <nav class="nav" aria-label="Main">
+   <button data-tab="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</button>
+   <button data-tab="method"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/></svg>5R Method</button>
+   <button data-tab="exams"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Exams</button>
+   <button data-tab="practice"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Practice</button>
+   <button data-tab="flashcards"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>Flashcards</button>
+   <button data-tab="library"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>My Library</button>
+   <button data-tab="materials"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M12 12v6M9 15l3 3 3-3"/></svg>Get Materials</button>
+   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+  <div class="daypill"><b id="sideDays">—</b><span>days to<br>exam</span></div>
+ </aside>
+ <div class="main">
+  <header class="top"><div><h1 id="pageTitle">Dashboard</h1><p id="topSub"></p></div><div class="tchip"><b id="topDays">—</b><span>days left</span></div></header>
+  <main class="wrap">
+   <section class="panel" id="p-dashboard"></section>
+   <section class="panel" id="p-method"></section>
+   <section class="panel" id="p-exams"></section>
+   <section class="panel" id="p-practice"></section>
+   <section class="panel" id="p-flashcards"></section>
+   <section class="panel" id="p-library"></section>
+   <section class="panel" id="p-materials"></section>
+   <section class="panel" id="p-settings"></section>
+   <footer class="foot">Above Target is an independent study tool, not affiliated with or endorsed by the Project Management Institute. PMI, PMP and PMBOK are registered marks of the Project Management Institute, Inc. Your progress and files stay on this device.</footer>
+  </main>
+ </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox"><button class="mx" data-close aria-label="Close">✕</button><div id="modalBody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/questions.js"></script>
+<script src="js/content.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
