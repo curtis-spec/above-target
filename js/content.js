@@ -1,4 +1,4 @@
-/* Above Target — original study content. The 5R Ladder and every flow here are Above Target's own method,
+/* Above Target — original study content. The Decision Ladder wording and every flow here are written for Above Target,
    written from the public PMP Examination Content Outline and general project-management practice.
    Not affiliated with or endorsed by PMI. PMP, PMBOK and PMI are registered marks of the Project Management Institute, Inc. */
 
@@ -21,18 +21,18 @@ var BANDS=['Needs Improvement','Below Target','Target','Above Target'];
 var BAND_COLORS={'Needs Improvement':'#c91521','Below Target':'#e8a33d','Target':'#5fb8b0','Above Target':'#0b98a5'};
 var BAND_CUTS={above:80,target:68,below:55}; // self-study approximation; PMI does not publish its cut scores
 
-/* ---------- The 5R Ladder (Above Target's own decision method) ---------- */
+/* ---------- The Decision Ladder: Assess → Collaborate → Act → Escalate → Document, plus Jump to Escalate ---------- */
 var LADDER=[
- {n:'Read',k:'read',c:'#0b98a5',q:'What is actually happening?',d:'Get the facts before you move. Talk to the person, look at the data, check the plan, the register or the agreement, and size the impact.',cue:'Fresh problem, missing facts, a report you heard second-hand, or FIRST in the stem.',not:'Deciding, escalating or rewriting the plan before you know what happened.'},
- {n:'Rally',k:'rally',c:'#23233c',q:'Who needs to be in the room?',d:'Bring the people who own or feel the problem together: the team, the product owner, the affected stakeholder. Facilitate; don’t dictate.',cue:'Conflict, a blocked team, an estimate, a priority call that belongs to someone else.',not:'Solving it alone on the team’s behalf, or taking over another role’s decision.'},
- {n:'Resolve',k:'resolve',c:'#3b7d6e',q:'What can I do within my authority?',d:'Act using the tools you already have: the change process, the risk response, the agreed working rules, a coaching conversation, a re-plan.',cue:'You know the cause, the team is aligned, and the fix sits inside your role.',not:'Waiting, ignoring it, or hoping it sorts itself out.'},
- {n:'Raise',k:'raise',c:'#c91521',q:'Is this beyond me?',d:'Escalate when the decision exceeds your authority or threshold, or when you have truly run out of options, and bring analysis and choices with you.',cue:'Above your authority limit, a governance threshold crossed, or a decision only the sponsor or board can make.',not:'Raising a problem you can still solve yourself.'},
- {n:'Record',k:'record',c:'#6b6b80',q:'Who needs to know, and what changes on paper?',d:'Update the registers, plans and lessons learned, and tell the people who need to know. It always happens, but it is rarely the FIRST move.',cue:'The decision is made or the action is under way.',not:'Choosing “document it” as the first step.'}
+ {n:'Assess',k:'assess',c:'#0b98a5',q:'What is actually happening?',d:'Get the facts before you move. Talk to the person, look at the data, check the plan, the register or the agreement, and size the impact.',cue:'Fresh problem, missing facts, a report you heard second-hand, or FIRST in the stem.',not:'Deciding, escalating or rewriting the plan before you know what happened.'},
+ {n:'Collaborate',k:'collaborate',c:'#23233c',q:'Who needs to be in the room?',d:'Bring the people who own or feel the problem together: the team, the product owner, the affected stakeholder. Facilitate; don’t dictate.',cue:'Conflict, a blocked team, an estimate, a priority call that belongs to someone else.',not:'Solving it alone on the team’s behalf, or taking over another role’s decision.'},
+ {n:'Act',k:'act',c:'#3b7d6e',q:'What can I do within my authority?',d:'Act using the tools you already have: the change process, the risk response, the agreed working rules, a coaching conversation, a re-plan.',cue:'You know the cause, the team is aligned, and the fix sits inside your role.',not:'Waiting, ignoring it, or hoping it sorts itself out.'},
+ {n:'Escalate',k:'escalate',c:'#c91521',q:'Is this beyond me?',d:'Escalate when the decision exceeds your authority or threshold, or when you have truly run out of options, and bring analysis and choices with you.',cue:'Above your authority limit, a governance threshold crossed, or a decision only the sponsor or board can make.',not:'Raising a problem you can still solve yourself.'},
+ {n:'Document',k:'document',c:'#6b6b80',q:'Who needs to know, and what changes on paper?',d:'Update the registers, plans and lessons learned, and tell the people who need to know. It always happens, but it is rarely the FIRST move.',cue:'The decision is made or the action is under way.',not:'Choosing “document it” as the first step.'}
 ];
-var RED_LINES={t:'Red lines skip the ladder',d:'Safety, fraud, law, regulation, a contract obligation or a clear ethics breach. Stop the harm and raise it at once, through the right channel.',items:['Someone could get hurt','Fraud, bribery or falsified data','A law, regulation or mandatory standard','A contract term you can’t meet','A request to hide or bend the truth']};
+var RED_LINES={t:'Jump to Escalate',d:'Safety, fraud, law, regulation, a contract obligation or a clear ethics breach. These skip Assess, Collaborate and Act: stop the harm and escalate at once, through the right channel.',items:['Someone could get hurt','Fraud, bribery or falsified data','A law, regulation or mandatory standard','A contract term you can’t meet','A request to hide or bend the truth']};
 
 var SIGNALS=[
- {w:'FIRST',m:'The very first move',d:'Nothing has been done yet. You are at the bottom of the ladder, usually Read.',good:'Meet, review, analyze, clarify.',bad:'Update the plan, document, escalate, approve.'},
+ {w:'FIRST',m:'The very first move',d:'Nothing has been done yet. You are at the bottom of the ladder, usually Assess.',good:'Meet, review, analyze, clarify.',bad:'Update the plan, document, escalate, approve.'},
  {w:'NEXT',m:'The step after the one described',d:'The stem tells you what is already done. Move exactly one rung up.',good:'The logical follow-on step.',bad:'Repeating a step, or jumping two ahead.'},
  {w:'BEST',m:'The most complete answer',d:'Several options are reasonable. Pick the one that solves the whole problem inside your role.',good:'Proactive, facilitating, value-focused.',bad:'True but partial, or overstepping your role.'},
  {w:'MOST likely',m:'Follow the evidence',d:'Pick the cause or outcome the scenario’s details actually support.',good:'The option the planted clues point at.',bad:'What usually happens in real life but isn’t in the stem.'},
@@ -43,9 +43,9 @@ var CONTEXT_CLUES=[
  ['Sprint, backlog, product owner, increment','Adaptive: changes go to the backlog and the product owner decides priority.'],
  ['Baseline, change control board, WBS','Predictive: formal change control applies.'],
  ['“Some workstreams agile, others not”','Hybrid: answer for the part of the project the question is about.'],
- ['“Your authority limit is $X”','Part of the decision may sit above you. Raise only that part, through the process.'],
+ ['“Your authority limit is $X”','Part of the decision may sit above you. Escalate only that part, through the process.'],
  ['“The sponsor insists…”','Pressure is never permission to skip governance, ethics or compliance.'],
- ['Safety, fraud, regulator, falsified, bribe','Red line: raise it now.']
+ ['Safety, fraud, regulator, falsified, bribe','Jump to Escalate: raise it now.']
 ];
 
 var FLOWS={
@@ -59,8 +59,8 @@ var FLOWS={
  risk:{t:'A risk happens',steps:[
   {q:'Was the risk already identified?',a:[['Yes — it is in the register','Carry out the planned response with its owner, then adapt it if the situation differs.'],['No — it is new','Treat it as an issue: assess the impact, use reserves or a workaround, then add it to the register and look for similar risks.']]}]},
  raise:{t:'Should I escalate?',steps:[
-  {q:'Does it cross a red line (safety, fraud, law, contract, ethics)?',a:[['Yes','Raise it now through the right channel.'],['No','next']]},
-  {q:'Is the decision within your authority and threshold?',a:[['Yes','Read, Rally and Resolve it yourself.'],['No','Analyze it, prepare options, and raise it to the person who owns the decision.']]}]},
+  {q:'Is it a Jump to Escalate case (safety, fraud, law, contract, ethics)?',a:[['Yes','Raise it now through the right channel.'],['No','next']]},
+  {q:'Is the decision within your authority and threshold?',a:[['Yes','Assess, Collaborate and Act on it yourself.'],['No','Analyze it, prepare options, and raise it to the person who owns the decision.']]}]},
  role:{t:'Whose call is it? (agile)',steps:[
   {q:'What is being decided?',a:[['Backlog priority or what gets built','The product owner.'],['How to build it, or how big it is','The development team.'],['How the team works and removes blockers','The team, facilitated by the scrum master or PM.'],['Funding or business case','The sponsor.']]}]},
  contract:{t:'Which contract type?',steps:[
@@ -83,14 +83,14 @@ var TRAPS=[
 ];
 
 var PATTERN_COACH={
- 'gather-info-first':{look:'Missing facts, a fresh report of a problem, or FIRST in the stem.',rule:'Read before you move.',flow:'raise',pm:'Project management mindset; holistic view',apg:''},
+ 'gather-info-first':{look:'Missing facts, a fresh report of a problem, or FIRST in the stem.',rule:'Assess before you act.',flow:'raise',pm:'Project management mindset; holistic view',apg:''},
  'root-cause':{look:'The same problem keeps returning, or a fix already failed.',rule:'A repeat problem means the cause is still there.',flow:'conflict',pm:'Resources performance domain',apg:'Retrospectives'},
- 'escalation-trap':{look:'An option to escalate a problem still within your authority.',rule:'Rally and Resolve before you Raise.',flow:'raise',pm:'Governance performance domain; accountable leadership',apg:'Servant leadership'},
+ 'escalation-trap':{look:'An option to escalate a problem still within your authority.',rule:'Collaborate and Act before you Escalate.',flow:'raise',pm:'Governance performance domain; accountable leadership',apg:'Servant leadership'},
  'do-not-decide-alone':{look:'The PM setting estimates, deadlines or decisions that belong to the people doing the work.',rule:'The people doing the work size the work.',flow:'role',pm:'Empowered culture; resources',apg:'Team composition and roles'},
  'agile-role-boundary':{look:'Who owns this decision? Product owner, team, or facilitator?',rule:'Support every role; take over none.',flow:'role',pm:'Project management roles',apg:'Team roles; backlog refinement'},
  'absolute-language-trap':{look:'Always, never, definitely, impossible.',rule:'Match your certainty to the data.',flow:'',pm:'Project management mindset',apg:''},
  'take-some-action':{look:'Options to wait, ignore or let it play out.',rule:'Something always happens next.',flow:'raise',pm:'Accountable leadership',apg:''},
- 'integrity-first':{look:'Pressure to hide, delay or bend the truth or a mandatory rule.',rule:'Red lines skip the ladder.',flow:'raise',pm:'Accountable leadership; governance',apg:''},
+ 'integrity-first':{look:'Pressure to hide, delay or bend the truth or a mandatory rule.',rule:'Ethics, safety, fraud and law jump to Escalate.',flow:'raise',pm:'Accountable leadership; governance',apg:''},
  'prevention-over-inspection':{look:'Defects found late, or an option that only adds inspection at the end.',rule:'Build quality in early.',flow:'',pm:'Quality in processes and deliverables',apg:'Reviews and demonstrations'},
  'formula-calc':{look:'Label PV, EV and AC first. Below 1.0 is bad for CPI, SPI and TCPI.',rule:'Write the formula, then plug in.',flow:'',pm:'Finance and schedule performance domains',apg:'Measurements in agile projects'},
  'terminology-precision':{look:'Two terms that sound alike: review vs. retrospective, register vs. plan, lead vs. lag.',rule:'Close isn’t correct — pin the exact definition.',flow:'',pm:'Glossary and focus areas',apg:''},
@@ -103,8 +103,8 @@ var PATTERN_COACH={
  'risk-register-first':{look:'A known risk has now happened.',rule:'Use the planned response before inventing one.',flow:'risk',pm:'Risk performance domain',apg:''},
  'closure-required':{look:'A project ending early, or a receiver not ready.',rule:'Close formally, and only when the receiver is ready.',flow:'',pm:'Governance; closure',apg:''},
  'org-structure-authority':{look:'The structure or reporting line changed.',rule:'Your authority moves with the structure.',flow:'',pm:'Organizational structures',apg:'Organizational change'},
- 'documentation-not-first':{look:'FIRST in the stem with an option to document or update the plan.',rule:'Record is the top rung, not the first.',flow:'raise',pm:'Project management mindset',apg:''},
- 'ethics-escalate':{look:'Fraud, falsified data, bribery or safety.',rule:'Red lines skip the ladder.',flow:'raise',pm:'Accountable leadership; governance',apg:''},
+ 'documentation-not-first':{look:'FIRST in the stem with an option to document or update the plan.',rule:'Document is the last step, not the first.',flow:'raise',pm:'Project management mindset',apg:''},
+ 'ethics-escalate':{look:'Fraud, falsified data, bribery or safety.',rule:'Ethics, safety, fraud and law jump to Escalate.',flow:'raise',pm:'Accountable leadership; governance',apg:''},
  'signal-word':{look:'EXCEPT or NOT: three options are true, you want the false one.',rule:'Circle the signal word before reading the options.',flow:'',pm:'',apg:''}
 };
 
@@ -180,12 +180,12 @@ var MINDSET_RULES=[
   ['Knowledge gap → train. Judgment gap → coach. Career → mentor.','Pick the development tool that fits the gap.'],
   ['Protect a sustainable pace.','Burnout is a risk even when velocity looks fine.']]},
  {g:'Problems and decisions',r:[
-  ['Unsure? Read before you move.','On FIRST questions, analysis beats action.'],
+  ['Unsure? Assess before you act.','On FIRST questions, analysis beats action.'],
   ['A repeat problem means the cause is still there.','Look for root cause, not another patch.'],
   ['Something always happens next.','Waiting, ignoring or “letting it play out” is almost never right.'],
-  ['Rally and Resolve before you Raise.','Escalate only what’s beyond your authority, with options.'],
-  ['Red lines skip the ladder.','Safety, fraud, law, contracts and ethics go up immediately.'],
-  ['Record is the top rung, not the first.','Documentation follows the decision.']]},
+  ['Collaborate and Act before you Escalate.','Escalate only what’s beyond your authority, with options.'],
+  ['Ethics, safety, fraud and law jump to Escalate.','Safety, fraud, law, contracts and ethics go up immediately.'],
+  ['Document is the last step, not the first.','Documentation follows the decision.']]},
  {g:'Change, risk and value',r:[
   ['Every change goes through the process, however urgent or senior the requester.','Verbal requests get written up first.'],
   ['Predictive changes go to change control; agile changes go to the backlog.','Know which world the question is in.'],
@@ -206,7 +206,7 @@ var RUNG_DRILL=[
  {s:'A risk in the register has just occurred and its owner has a planned response ready. What should you do?',a:2,w:'It’s inside your authority and planned for — carry out the response.'},
  {s:'Fixing a defect needs $60,000 more budget. Your authority limit is $25,000. You’ve analyzed the options. What now?',a:3,w:'You’ve done the analysis and it’s over your limit — raise it with options.'},
  {s:'The change board approved a scope change and the team has started the work. What is left for you?',a:4,w:'The decision is made and under way — update the plan and baselines and tell the people affected.'},
- {s:'A tester tells you a supervisor asked her to mark failed safety tests as passed. What do you do?',a:3,w:'A safety and ethics red line — raise it at once through the proper channel.'},
+ {s:'A tester tells you a supervisor asked her to mark failed safety tests as passed. What do you do?',a:3,w:'A Jump to Escalate case: safety and ethics — escalate it at once through the proper channel.'},
  {s:'A stakeholder who used to answer within a day has gone silent for two weeks. What is your FIRST move?',a:0,w:'Find out why before you change anything: reach out directly.'},
  {s:'The team is blocked by an unclear API and can’t solve it alone. It is within the project’s control. What should you do?',a:1,w:'Bring the right people together to work the problem; don’t solve it for them or escalate yet.'}
 ];
