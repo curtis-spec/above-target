@@ -155,3 +155,58 @@ var MATERIALS=[
   {t:'Find a PMI Authorized Training Partner',u:'https://www.pmi.org/learning/authorized-training-partners',d:'PMI’s directory of approved course providers, online and in person.'},
   {t:'Your trainer’s own materials',u:'',d:'Workbooks, slides or question banks from any course you’ve bought. Upload them to My Library to keep them beside your practice.'}]}
 ];
+
+/* ---------- PMP Mindset: themes, rules and drill (original to Above Target) ---------- */
+var MINDSET_INTRO='The exam doesn’t test what your company does. It tests what a well-run project, led by a proactive, ethical, people-first project manager, would do. Answer every question from that world.';
+var MINDSET_THEMES=[
+ {t:'Lead by serving',d:'You clear the path, coach and protect the team’s focus. You don’t command, and you don’t do their work for them.',c:'#0b98a5'},
+ {t:'Value over activity',d:'The goal is outcomes and benefits, not finishing tasks. Deliver the most valuable thing soonest and keep checking it still matters.',c:'#c91521'},
+ {t:'Be proactive',d:'Problems are faced early. You look at leading indicators, act on trends and never wait to see what happens.',c:'#23233c'},
+ {t:'Facts before decisions',d:'You find out what is really going on before you change anything. Assumptions are checked, not acted on.',c:'#3b7d6e'},
+ {t:'Collaborate first',d:'The people closest to the work decide how to do it. You bring the right people together before you decide alone.',c:'#0b98a5'},
+ {t:'Own it within your role',d:'If it’s inside your authority, you resolve it. You escalate only what truly sits above you, with options in hand.',c:'#c91521'},
+ {t:'Follow the process — and tailor it',d:'Changes, risks and closure go through the agreed process. You tailor the approach to the work, never skip it.',c:'#23233c'},
+ {t:'Integrity is non-negotiable',d:'Honesty, safety, law and contracts beat schedule, cost and pressure from anyone, including the sponsor.',c:'#3b7d6e'},
+ {t:'Stakeholders never stop',d:'Identifying and engaging stakeholders runs the whole project. Silence, newcomers and shifting influence all need attention.',c:'#0b98a5'},
+ {t:'Learn as you go',d:'Retrospectives and lessons learned happen throughout, and they change how the team works next.',c:'#c91521'}
+];
+var MINDSET_RULES=[
+ {g:'Leading people',r:[
+  ['Correct in private, praise in public.','One person’s behavior is handled one-to-one first.'],
+  ['The people doing the work estimate the work.','A PM never overrides or “adjusts” a team estimate.'],
+  ['Coach the product owner; never prioritize for them.','Backlog order belongs to the product owner alone.'],
+  ['Match your style to the team’s maturity.','A new team needs direction; an experienced one needs room.'],
+  ['Storming is normal.','A new team arguing is a stage to facilitate, not a reason to swap people out.'],
+  ['Knowledge gap → train. Judgment gap → coach. Career → mentor.','Pick the development tool that fits the gap.'],
+  ['Protect a sustainable pace.','Burnout is a risk even when velocity looks fine.']]},
+ {g:'Problems and decisions',r:[
+  ['Unsure? Read before you move.','On FIRST questions, analysis beats action.'],
+  ['A repeat problem means the cause is still there.','Look for root cause, not another patch.'],
+  ['Something always happens next.','Waiting, ignoring or “letting it play out” is almost never right.'],
+  ['Rally and Resolve before you Raise.','Escalate only what’s beyond your authority, with options.'],
+  ['Red lines skip the ladder.','Safety, fraud, law, contracts and ethics go up immediately.'],
+  ['Record is the top rung, not the first.','Documentation follows the decision.']]},
+ {g:'Change, risk and value',r:[
+  ['Every change goes through the process, however urgent or senior the requester.','Verbal requests get written up first.'],
+  ['Predictive changes go to change control; agile changes go to the backlog.','Know which world the question is in.'],
+  ['A risk that happens: use the planned response first.','A new, unplanned problem is an issue — assess it, then add it to the register.'],
+  ['Time already spent is gone.','Decide on value still to come, not sunk cost.'],
+  ['Velocity forecasts; it is never a target.','Raise throughput by removing impediments.'],
+  ['Build quality in early.','Prevention costs less than inspection.']]},
+ {g:'Stakeholders and closure',r:[
+  ['Silence is not agreement.','A quiet stakeholder needs a direct conversation.'],
+  ['A stakeholder found late still gets registered and engaged.','Identification never finishes.'],
+  ['Tell the truth, especially when it’s bad news.','Bring a recovery plan with it.'],
+  ['Close formally, even when cancelled.','Lessons learned and release of resources still happen.'],
+  ['Hand over only when the receiver is ready.','Acceptance alone isn’t a finished transition.']]}
+];
+var RUNG_DRILL=[
+ {s:'A team member tells you a key vendor “might” slip delivery by a month. Nothing is confirmed. What is your FIRST move?',a:0,w:'Nothing is confirmed, so get the facts: talk to the vendor and check the contract dates.'},
+ {s:'Two developers keep arguing over the same design choice, slowing every review. You already know what is driving it. What NEXT?',a:1,w:'You know the cause; bring both together and facilitate a decision on the work.'},
+ {s:'A risk in the register has just occurred and its owner has a planned response ready. What should you do?',a:2,w:'It’s inside your authority and planned for — carry out the response.'},
+ {s:'Fixing a defect needs $60,000 more budget. Your authority limit is $25,000. You’ve analyzed the options. What now?',a:3,w:'You’ve done the analysis and it’s over your limit — raise it with options.'},
+ {s:'The change board approved a scope change and the team has started the work. What is left for you?',a:4,w:'The decision is made and under way — update the plan and baselines and tell the people affected.'},
+ {s:'A tester tells you a supervisor asked her to mark failed safety tests as passed. What do you do?',a:3,w:'A safety and ethics red line — raise it at once through the proper channel.'},
+ {s:'A stakeholder who used to answer within a day has gone silent for two weeks. What is your FIRST move?',a:0,w:'Find out why before you change anything: reach out directly.'},
+ {s:'The team is blocked by an unclear API and can’t solve it alone. It is within the project’s control. What should you do?',a:1,w:'Bring the right people together to work the problem; don’t solve it for them or escalate yet.'}
+];

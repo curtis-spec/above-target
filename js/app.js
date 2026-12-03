@@ -126,7 +126,7 @@ function recordAttempt(kind,title,qs,answers){
 }
 
 /* ---------------- shell ---------------- */
-var TITLES={dashboard:'Dashboard',method:'The 5R Method',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',settings:'Settings'};
+var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',settings:'Settings'};
 var current='dashboard';
 function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(tab);window.scrollTo(0,0);}
 function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,flashcards:rFlash,library:rLibrary,materials:rMaterials,settings:rSettings}[tab])();}
@@ -150,7 +150,7 @@ function rDash(){
  var st=stats(),d=daysLeft(),name=S.profile.name;
  var rung=LADDER[new Date().getDate()%LADDER.length];
  var hasData=st.n>0;
- var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the ladder.':d+' days.<br>One rung at a time.')+'</h1><p>'+(hasData?'Your readiness is built from every question you answer here. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Learn the 5R Ladder</button></div></div>';
+ var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the ladder.':d+' days.<br>One rung at a time.')+'</h1><p>'+(hasData?'Your readiness is built from every question you answer here. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
  h+='<div class="hring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rt0"/>'+(st.overall==null?'':'<circle cx="60" cy="60" r="52" class="rt1" style="stroke-dasharray:'+st.overall*3.27+' 400"/>')+'</svg><div><b>'+(st.overall==null?'—':st.overall+'%')+'</b><span>'+(st.overall==null?'readiness after<br>all 3 domains':bandOf(st.overall))+'</span></div></div></div>';
  h+='<div class="strip">'+[[st.n,'questions answered'],[st.acc==null?'—':st.acc+'%','overall accuracy'],[st.exams,'exams taken'],[d==null?'—':Math.max(0,d),'days to exam']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>';
  var tick=Object.keys(PATTERN_COACH).map(function(k){return PATTERN_COACH[k].rule;}).filter(function(v,i,a){return a.indexOf(v)===i;});
@@ -176,10 +176,24 @@ function trendSvg(){
 }
 
 /* ---------------- method ---------------- */
-var methodTab='ladder';
+var methodTab='overview',drill={i:0,pick:null,score:0,done:0};
 function rMethod(){
- var tabs=[['ladder','5R Ladder'],['signals','Signal words'],['flows','Decision flows'],['traps','Traps'],['glossary','Formulas & terms']];
+ var tabs=[['overview','Mindset'],['ladder','5R Ladder'],['rules','Mindset rules'],['drill','Rung drill'],['signals','Signal words'],['flows','Decision flows'],['traps','Traps'],['glossary','Formulas & terms']];
  var h='<div class="subnav">'+tabs.map(function(t){return '<button class="'+(t[0]===methodTab?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
+ if(methodTab==='overview'){
+  h+='<div class="card intro"><span class="eyebrow">PMP Mindset</span><h2>Think like the exam thinks</h2><p>'+esc(MINDSET_INTRO)+'</p><div class="row"><button class="btn primary" data-mtab="ladder">The 5R Ladder →</button><button class="btn" data-mtab="drill">Try the rung drill</button></div></div>';
+  h+='<div class="themes">'+MINDSET_THEMES.map(function(t,i){return '<div class="card theme" style="--c:'+t.c+'"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(t.t)+'</h3><p>'+esc(t.d)+'</p></div>';}).join('')+'</div>';
+  h+='<div class="card"><span class="eyebrow">How it fits together</span><div class="mapgrid"><button class="mapc" data-mtab="ladder"><b>5R Ladder</b><span>The order of moves for “what should the PM do?”</span></button><button class="mapc" data-mtab="signals"><b>Signal words</b><span>FIRST, NEXT, BEST, EXCEPT — what each one asks for</span></button><button class="mapc" data-mtab="flows"><b>Decision flows</b><span>Step-by-step answers for change, risk, conflict and more</span></button><button class="mapc" data-mtab="traps"><b>Traps</b><span>The wrong answers that look right</span></button></div></div>';
+ }
+ if(methodTab==='rules'){
+  h+=MINDSET_RULES.map(function(g){return '<div class="card"><span class="eyebrow">'+esc(g.g)+'</span><div class="mrules">'+g.r.map(function(r){return '<div class="mr"><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>';}).join('')+'</div></div>';}).join('');
+ }
+ if(methodTab==='drill'){
+  var dq=RUNG_DRILL[drill.i];
+  h+='<div class="card"><span class="eyebrow">Rung drill · '+(drill.i+1)+' of '+RUNG_DRILL.length+(drill.done?' · '+drill.score+'/'+drill.done+' right':'')+'</span><p class="qp">'+esc(dq.s)+'</p><p class="dim">Which rung of the 5R Ladder is the right move?</p><div class="drungs">'+LADDER.map(function(r,i){var cls='';if(drill.pick!=null){if(i===dq.a)cls=' right';else if(i===drill.pick)cls=' wrong';}return '<button class="drung'+cls+'" data-rung="'+i+'" style="--c:'+r.c+'"><b>'+(i+1)+'</b>'+r.n+'</button>';}).join('')+'</div>';
+  if(drill.pick!=null)h+='<div class="'+(drill.pick===dq.a?'good':'cb')+'" style="margin-top:12px"><b>'+(drill.pick===dq.a?'Right — ':'It’s '+LADDER[dq.a].n+'. ')+'</b>'+esc(dq.w)+'</div><div class="runnav"><button class="btn primary" data-dnext>Next scenario →</button></div>';
+  h+='</div>';
+ }
  if(methodTab==='ladder'){
   h+='<div class="card intro"><span class="eyebrow">Above Target’s method</span><h2>Climb one rung at a time</h2><p>Most situational questions ask what a project manager should do. The 5R Ladder puts the reasonable moves in order. Start at the bottom; the right answer is usually the lowest rung that hasn’t been done yet.</p></div>';
   h+='<div class="ladder">'+LADDER.map(function(r,i){return '<div class="rung" style="--c:'+r.c+'"><div class="rn"><b>'+(i+1)+'</b><span>'+r.n+'</span></div><div class="rb"><h3>'+esc(r.q)+'</h3><p>'+esc(r.d)+'</p><div class="rx"><span><b>Spot it</b>'+esc(r.cue)+'</span><span><b>Trap</b>'+esc(r.not)+'</span></div></div></div>';}).reverse().join('')+'</div>';
@@ -290,11 +304,12 @@ function deck(){
  if(fdeck==='terms')return GLOSSARY.map(function(g){return {f:g[0],b:g[1]};});
  if(fdeck==='ladder')return LADDER.map(function(r,i){return {f:'Rung '+(i+1)+': '+r.n,b:r.q+' '+r.d};});
  if(fdeck==='signals')return SIGNALS.map(function(s){return {f:s.w,b:s.m+'. '+s.d};});
+ if(fdeck==='mindset'){var o=[];MINDSET_RULES.forEach(function(g){g.r.forEach(function(r){o.push({f:r[0],b:r[1]});});});return o;}
  return Object.keys(PATTERN_COACH).map(function(k){return {f:PATTERN_COACH[k].look,b:PATTERN_COACH[k].rule};});
 }
 function rFlash(){
  var d=deck();if(fi>=d.length)fi=0;var c=d[fi];
- var h='<div class="subnav">'+[['terms','Formulas & terms'],['ladder','5R Ladder'],['signals','Signal words'],['rules','Spot it → rule']].map(function(t){return '<button class="'+(fdeck===t[0]?'on':'')+'" data-deck="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
+ var h='<div class="subnav">'+[['terms','Formulas & terms'],['mindset','Mindset rules'],['ladder','5R Ladder'],['signals','Signal words'],['rules','Spot it → rule']].map(function(t){return '<button class="'+(fdeck===t[0]?'on':'')+'" data-deck="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
  h+='<button class="fcard'+(fflip?' flip':'')+'" data-fflip><span class="eyebrow">'+(fi+1)+' / '+d.length+(fflip?' · back':' · tap to flip')+'</span><p>'+esc(fflip?c.b:c.f)+'</p></button>';
  h+='<div class="runnav"><button class="btn" data-fprev>← Prev</button><button class="btn" data-fshuf>Shuffle</button><button class="btn primary" data-fnext>Next →</button></div>';
  $('#p-flashcards').innerHTML=h;
@@ -388,7 +403,9 @@ document.addEventListener('click',function(e){
  if(ds.start){startExam(ds.start);return;}
  if(ds.report){showReport(ds.report);return;}
  if(ds.flow){closeModal();walkFlow(ds.flow);return;}
- if(ds.mtab){methodTab=ds.mtab;rMethod();return;}
+ if(ds.mtab){methodTab=ds.mtab;if(current!=='method')go('method');else rMethod();window.scrollTo(0,0);return;}
+ if(ds.rung!=null){if(drill.pick==null){drill.pick=+ds.rung;drill.done++;if(drill.pick===RUNG_DRILL[drill.i].a)drill.score++;rMethod();}return;}
+ if('dnext' in ds){drill.i=(drill.i+1)%RUNG_DRILL.length;drill.pick=null;rMethod();return;}
  if('close' in ds){closeModal();return;}
  if('print' in ds){window.print();return;}
  if(run&&!run.done){
