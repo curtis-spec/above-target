@@ -210,3 +210,19 @@ var RUNG_DRILL=[
  {s:'A stakeholder who used to answer within a day has gone silent for two weeks. What is your FIRST move?',a:0,w:'Find out why before you change anything: reach out directly.'},
  {s:'The team is blocked by an unclear API and can’t solve it alone. It is within the project’s control. What should you do?',a:1,w:'Bring the right people together to work the problem; don’t solve it for them or escalate yet.'}
 ];
+
+/* ---------- Exams and imported scores ---------- */
+var EXAM_TYPES={
+ diagnostic:{t:'Diagnostic',n:30,min:40,d:'A balanced baseline across all three domains.'},
+ mock60:{t:'60-question mock',n:60,min:80,d:'A third of the real exam, timed at the real pace.'},
+ mock180:{t:'Full-length mock',n:180,min:240,d:'180 questions in 240 minutes. Plan a quiet morning.'}
+};
+/* When a report gives only a band, readiness uses these stand-in percentages. */
+var BAND_VALUES={'Above Target':86,'Target':74,'Below Target':61,'Needs Improvement':45};
+/* How much each source counts toward readiness, relative to one in-app result. */
+var IMPORT_WEIGHTS={official:2,mock:1};
+var DOMAIN_COACH={
+ people:{focus:'Leading the team and working with stakeholders.',look:['Conflict, morale or a stuck team: Collaborate before you Escalate.','Estimates, priorities and decisions that belong to someone else.','A stakeholder who appears late, goes quiet or shifts.'],rules:['Correct in private, praise in public.','The people doing the work estimate the work.','Silence is not agreement.'],pm:'Stakeholders and Resources performance domains; accountable leadership; empowered culture',apg:'Servant leadership; team composition and roles; team agreements'},
+ process:{focus:'Planning and delivering the work: scope, schedule, cost, quality, resources, procurement and closure.',look:['Formulas: label PV, EV and AC before you calculate.','Predictive vs. adaptive: which world is the question in?','Closure, acceptance and handover readiness.'],rules:['Velocity forecasts; it is never a target.','Build quality in early.','Close formally, even when cancelled.'],pm:'Scope, Schedule, Finance and Resources performance domains; tailoring; Appendix on procurement',apg:'Life cycles; backlog refinement; measurements in agile projects; contracts'},
+ be:{focus:'Governance, compliance, change, risk and the world outside the project.',look:['A change request: formal process (predictive) or backlog (agile)?','A risk that has happened: use the planned response first.','Safety, law, fraud or ethics: Jump to Escalate.'],rules:['Every change goes through the process, however urgent.','A risk that happens: use the planned response first.','Ethics, safety, fraud and law jump to Escalate.'],pm:'Governance and Risk performance domains; sustainability; organizational structures',apg:'Organizational change; agile and the PMO'}
+};

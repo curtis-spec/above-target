@@ -12,7 +12,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 /* ---------------- storage ---------------- */
 var KEY='above-target:v1';
 var S;
-function blank(){return {profile:{name:'',examDate:'',hoursPerWeek:8,onboarded:false},theme:'auto',attempts:[],log:[],flash:{},planDone:{},created:new Date().toISOString()};}
+function blank(){return {profile:{name:'',examDate:'',hoursPerWeek:8,onboarded:false},theme:'auto',attempts:[],imports:[],log:[],flash:{},planDone:{},created:new Date().toISOString()};}
 function load(){try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):blank();}catch(e){S=blank();}var b=blank();for(var k in b){if(!(k in S))S[k]=b[k];}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Couldn’t save: this browser’s storage is full or blocked.');}}
 
@@ -126,10 +126,10 @@ function recordAttempt(kind,title,qs,answers){
 }
 
 /* ---------------- shell ---------------- */
-var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',settings:'Settings'};
+var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
 var current='dashboard';
 function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(tab);window.scrollTo(0,0);}
-function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,flashcards:rFlash,library:rLibrary,materials:rMaterials,settings:rSettings}[tab])();}
+function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
 function daysLeft(){if(!S.profile.examDate)return null;var d=Math.ceil((new Date(S.profile.examDate+'T09:00:00')-new Date())/864e5);return d;}
 function updChrome(){var d=daysLeft();$('#topDays').textContent=d==null?'—':Math.max(0,d);$('#sideDays').textContent=d==null?'—':Math.max(0,d);$('#topSub').textContent=S.profile.examDate?'Exam on '+fmtDate(S.profile.examDate+'T09:00:00'):'Set your exam date in Settings';}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on');},2600);}
@@ -140,35 +140,37 @@ function applyTheme(){var t=S.theme;if(t==='auto')document.documentElement.remov
 /* ---------------- dashboard ---------------- */
 function stats(){
  var log=S.log,n=log.length,c=log.filter(function(x){return x.ok;}).length;
- var dom={};['people','process','be'].forEach(function(k){var r=log.filter(function(x){return x.d===k;}).slice(-60);dom[k]=r.length?Math.round(r.filter(function(x){return x.ok;}).length/r.length*100):null;});
+ var dom=blendedDomains();
  var pat={};log.slice(-300).forEach(function(x){(x.p||[]).forEach(function(p){var o=pat[p]||(pat[p]={c:0,t:0});o.t++;if(x.ok)o.c++;});});
  var weak=Object.keys(pat).filter(function(k){return pat[k].t>=3&&PATTERN_COACH[k];}).map(function(k){return {k:k,p:Math.round(pat[k].c/pat[k].t*100),t:pat[k].t};}).sort(function(a,b){return a.p-b.p;}).slice(0,4);
  var overall=null;if(dom.people!=null&&dom.process!=null&&dom.be!=null)overall=Math.round(dom.people*.33+dom.process*.41+dom.be*.26);
- return {n:n,acc:n?Math.round(c/n*100):null,dom:dom,weak:weak,overall:overall,exams:S.attempts.filter(function(a){return a.kind!=='practice';}).length};
+ return {n:n,acc:n?Math.round(c/n*100):null,dom:dom,weak:weak,overall:overall,exams:S.attempts.filter(function(a){return a.kind!=='practice';}).length+(S.imports||[]).length};
 }
 function rDash(){
  var st=stats(),d=daysLeft(),name=S.profile.name;
  var rung=LADDER[new Date().getDate()%LADDER.length];
- var hasData=st.n>0;
- var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the hierarchy.':d+' days.<br>One step at a time.')+'</h1><p>'+(hasData?'Your readiness is built from every question you answer here. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
+ var hasData=st.n>0||(S.imports||[]).length>0;
+ var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the hierarchy.':d+' days.<br>One step at a time.')+'</h1><p>'+(hasData?'Your readiness blends every question you answer here with the scores you import. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
  h+='<div class="hring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rt0"/>'+(st.overall==null?'':'<circle cx="60" cy="60" r="52" class="rt1" style="stroke-dasharray:'+st.overall*3.27+' 400"/>')+'</svg><div><b>'+(st.overall==null?'—':st.overall+'%')+'</b><span>'+(st.overall==null?'readiness after<br>all 3 domains':bandOf(st.overall))+'</span></div></div></div>';
  h+='<div class="strip">'+[[st.n,'questions answered'],[st.acc==null?'—':st.acc+'%','overall accuracy'],[st.exams,'exams taken'],[d==null?'—':Math.max(0,d),'days to exam']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>';
  var tick=Object.keys(PATTERN_COACH).map(function(k){return PATTERN_COACH[k].rule;}).filter(function(v,i,a){return a.indexOf(v)===i;});
  h+='<div class="ticker" aria-label="Rules to remember"><div>'+tick.concat(tick).map(function(t){return '<span>'+esc(t)+'</span>';}).join('<i>✦</i>')+'</div></div>';
  h+='<div class="grid2">';
  h+='<div class="card"><span class="eyebrow">Step of the day</span><div class="rod"><b style="background:'+rung.c+'">'+rung.n+'</b><div><h3>'+esc(rung.q)+'</h3><p>'+esc(rung.d)+'</p><p class="dim"><b>Spot it:</b> '+esc(rung.cue)+'</p></div></div></div>';
- h+='<div class="card"><span class="eyebrow">Readiness by domain</span>'+['people','process','be'].map(function(k){var p=st.dom[k],b=bandOf(p);return '<div class="bar"><span>'+(DOMAINS[k].short||DOMAINS[k].label)+' <small>'+DOMAINS[k].weight+'%</small></span><div><i style="width:'+(p==null?0:Math.max(3,p))+'%;background:'+(b?BAND_COLORS[b]:'transparent')+'"></i></div><em>'+(p==null?'—':p+'%')+'</em></div>';}).join('')+'<p class="fine">Last 60 answers per domain.</p></div>';
+ h+='<div class="card"><span class="eyebrow">Readiness by domain</span>'+['people','process','be'].map(function(k){var p=st.dom[k],b=bandOf(p);return '<div class="bar"><span>'+(DOMAINS[k].short||DOMAINS[k].label)+' <small>'+DOMAINS[k].weight+'%</small></span><div><i style="width:'+(p==null?0:Math.max(3,p))+'%;background:'+(b?BAND_COLORS[b]:'transparent')+'"></i></div><em>'+(p==null?'—':p+'%')+'</em></div>';}).join('')+'<p class="fine">Your last 60 answers per domain here'+((S.imports||[]).length?', blended with your '+Math.min(5,S.imports.length)+' most recent imported score'+(S.imports.length>1?'s':'')+' (official results count double)':'')+'.</p><button class="btn sm ghost" data-impopen>+ Add a score from elsewhere</button></div>';
  h+='</div>';
  h+='<div class="grid2">';
  h+='<div class="card"><span class="eyebrow">Score trend</span>'+trendSvg()+'</div>';
  h+='<div class="card"><span class="eyebrow">Patterns to fix</span>'+(st.weak.length?st.weak.map(function(w){var c=PATTERN_COACH[w.k];return '<div class="pat"><b>'+w.p+'%</b><div><h4>'+esc(c.rule)+'</h4><p>'+esc(c.look)+'</p></div></div>';}).join('')+'<button class="btn sm" data-start="weak">Drill these patterns</button>':'<p class="dim">Answer a few more questions and your weakest thinking patterns will show up here.</p>')+'</div>';
  h+='</div>';
- var reps=S.attempts.slice().reverse().slice(0,6);
- h+='<div class="card"><span class="eyebrow">Score reports</span>'+(reps.length?'<div class="reps">'+reps.map(function(a){var sc=score(a.items);return '<button class="rep" data-report="'+a.id+'"><b style="background:'+BAND_COLORS[sc.band]+'">'+sc.pct+'%</b><span>'+esc(a.title)+'<small>'+fmtDate(a.date)+' · '+sc.t+' questions</small></span></button>';}).join('')+'</div>':'<p class="dim">Every exam and scored practice round produces a report in the same format as PMI’s, by domain and task.</p>')+'</div>';
+ var focus=['people','process','be'].filter(function(k){return st.dom[k]!=null;}).sort(function(a,b){return st.dom[a]-st.dom[b];});
+ if(focus.length){var fk=focus[0],fb=bandOf(st.dom[fk]);h+='<div class="card focus"><span class="eyebrow">Area that needs the most work</span><div class="fhead"><b style="background:'+BAND_COLORS[fb]+'">'+st.dom[fk]+'%</b><div><h3>'+DOMAINS[fk].label+' · '+fb+'</h3><p class="dim">'+esc(DOMAIN_COACH[fk]?DOMAIN_COACH[fk].focus:'')+'</p></div></div>'+(DOMAIN_COACH[fk]?'<ul>'+DOMAIN_COACH[fk].look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'')+'<button class="btn sm primary" data-pdom="'+fk+'">Practice '+DOMAINS[fk].label+'</button></div>';}
+ var reps=S.attempts.map(function(a){return {d:a.date,a:a};}).concat((S.imports||[]).map(function(im){return {d:im.date+'T12:00:00',im:im};})).sort(function(x,y){return String(y.d).localeCompare(String(x.d));}).slice(0,8);
+ h+='<div class="card"><span class="eyebrow">Score reports</span>'+(reps.length?'<div class="reps">'+reps.map(function(r){if(r.im){var im=r.im,ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(r.d)+' · '+impKindLabel(im.kind)+'</small></span></button>';}var a=r.a,sc=score(a.items);return '<button class="rep" data-report="'+a.id+'"><b style="background:'+BAND_COLORS[sc.band]+'">'+sc.pct+'%</b><span>'+esc(a.title)+'<small>'+fmtDate(a.date)+' · '+sc.t+' questions</small></span></button>';}).join('')+'</div>':'<p class="dim">Every exam and scored practice round produces a report in the same format as PMI’s, by domain and task. You can also add scores from other sites and your official result.</p>')+'<button class="btn sm" data-impopen style="margin-top:12px">+ Add a score from elsewhere</button></div>';
  $('#p-dashboard').innerHTML=h;
 }
 function trendSvg(){
- var pts=S.attempts.filter(function(a){return a.items.length>=10;}).slice(-12).map(function(a){return score(a.items).pct;});
+ var pts=S.attempts.filter(function(a){return a.items.length>=10;}).map(function(a){return {d:a.date,v:score(a.items).pct};}).concat((S.imports||[]).map(function(im){return {d:im.date+'T12:00:00',v:impOverall(im)};}).filter(function(x){return x.v!=null;})).sort(function(a,b){return String(a.d).localeCompare(String(b.d));}).slice(-12).map(function(x){return x.v;});
  if(pts.length<2)return '<p class="dim">Two or more scored rounds draw your trend line here.</p>';
  var W=480,H=150,p=18,xs=function(i){return p+i*(W-2*p)/(pts.length-1);},ys=function(v){return H-p-(v/100)*(H-2*p);};
  var line=pts.map(function(v,i){return (i?'L':'M')+xs(i).toFixed(1)+','+ys(v).toFixed(1);}).join(' ');
@@ -233,14 +235,11 @@ function walkFlow(k){
 
 /* ---------------- exams (runner) ---------------- */
 var run=null;
-var EXAM_TYPES={
- diagnostic:{t:'Diagnostic',n:30,min:40,d:'A balanced baseline across all three domains.'},
- mock60:{t:'60-question mock',n:60,min:80,d:'A third of the real exam, timed at the real pace.'},
- mock180:{t:'Full-length mock',n:180,min:240,d:'180 questions in 240 minutes. Plan a quiet morning.'}
-};
 function rExams(){
  if(run&&!run.done){drawRun();return;}
  var h='<div class="examgrid">'+Object.keys(EXAM_TYPES).map(function(k){var e=EXAM_TYPES[k];return '<div class="card exam"><span class="eyebrow">'+e.n+' questions · '+e.min+' min</span><h3>'+e.t+'</h3><p>'+e.d+'</p><label class="tog"><input type="checkbox" id="tm-'+k+'" checked> Timed</label><button class="btn primary" data-start="'+k+'">Start</button></div>';}).join('')+'</div>';
+ var ims=imports().slice().reverse();
+ h+='<div class="card"><span class="eyebrow">Scores from elsewhere</span><h3>Add your other results</h3><p class="dim">Upload a score report from another site’s mock exam, a course assessment, or your official PMP result. Above Target reads it, scores it in the same PMI format, and adds it to your readiness.</p><div class="row"><button class="btn primary" data-impopen>Upload a score report</button><button class="btn" data-impmanual>Enter scores by hand</button></div>'+(ims.length?'<div class="reps" style="margin-top:14px">'+ims.map(function(im){var ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(im.date+'T12:00:00')+' · '+impKindLabel(im.kind)+'</small></span></button>';}).join('')+'</div>':'')+'</div>';
  h+='<div class="card"><span class="eyebrow">How scoring works</span><p>Each exam is scored like PMI’s report: an overall band, a band for each domain, and a bar for every task in the Exam Content Outline. After you submit, you only review what you missed, with the signal word, the hierarchy step, what to look for next time and where to read more.</p></div>';
  $('#p-exams').innerHTML=h;
 }
@@ -375,7 +374,7 @@ function rSettings(){
 function blobToB64(b){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsDataURL(b);});}
 function b64ToBlob(u){var p=u.split(','),m=(p[0].match(/:(.*?);/)||[])[1]||'',bin=atob(p[1]),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m});}
 function exportBackup(full){
- var out={app:'above-target',v:1,exported:new Date().toISOString(),state:S,library:[]};
+ var out={app:'above-target',v:1,exported:new Date().toISOString(),state:S,content:contentOverrides,library:[]};
  var p=full?libAll().then(function(list){return Promise.all(list.map(function(f){return blobToB64(f.blob).then(function(d){return {id:f.id,name:f.name,type:f.type,size:f.size,added:f.added,tag:f.tag,data:d};});}));}).catch(function(){return [];}):Promise.resolve([]);
  p.then(function(lib){out.library=lib;var blob=new Blob([JSON.stringify(out)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='above-target-backup-'+todayStr()+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);toast('Backup saved. Put it in your cloud folder to use it elsewhere.');});
 }
@@ -383,8 +382,8 @@ function importBackup(file){
  if(!file)return;var r=new FileReader();
  r.onload=function(){try{var o=JSON.parse(r.result);if(o.app!=='above-target'||!o.state)throw new Error('not an Above Target backup');
   if(!confirm('Replace the progress on this device with this backup?'))return;
-  S=o.state;load2();save();
-  Promise.all((o.library||[]).map(function(f){return libPut({id:f.id,name:f.name,type:f.type,size:f.size,added:f.added,tag:f.tag||'',blob:b64ToBlob(f.data)});})).then(function(){toast('Backup loaded');applyTheme();updChrome();render(current);});
+  S=o.state;load2();save();if(o.content){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(o.content));}catch(e){}}
+  Promise.all((o.library||[]).map(function(f){return libPut({id:f.id,name:f.name,type:f.type,size:f.size,added:f.added,tag:f.tag||'',blob:b64ToBlob(f.data)});})).then(function(){toast('Backup loaded');setTimeout(function(){location.reload();},700);});
  }catch(e){toast('That file isn’t a valid backup.');}};
  r.readAsText(file);
 }
@@ -395,9 +394,363 @@ function onboard(){
  modal('<div class="onb"><div class="mark big">AT</div><span class="eyebrow">Welcome to</span><h2>Above Target</h2><p>Your study studio for the PMP® exam: a decision method, practice with coaching on every miss, PMI-style score reports and a private library for your own guides.</p><label class="fld">First name (optional)<input id="oName" maxlength="40"></label><label class="fld">Exam date (optional)<input id="oDate" type="date"></label><p class="fine">Everything stays on this device. No account, no tracking. Back up any time from Settings.</p><button class="btn primary" data-onb>Let’s go</button></div>','narrow');
 }
 
+/* Above Target — imported scores (read from uploaded reports or typed in) and the Customize editor.
+   Spliced into app.js's scope by the build step (see the marker in app.js). */
+
+/* ================= imported scores ================= */
+function impDomPct(d){if(!d)return null;if(d.pct!=null&&d.pct!=='')return +d.pct;if(d.band&&BAND_VALUES[d.band]!=null)return BAND_VALUES[d.band];return null;}
+function impOverall(im){
+ if(im.pct!=null&&im.pct!=='')return +im.pct;
+ if(im.correct!=null&&im.total)return Math.round(im.correct/im.total*100);
+ var s=0,w=0;['people','process','be'].forEach(function(k){var p=impDomPct(im.domains&&im.domains[k]);if(p!=null){s+=p*DOMAINS[k].weight;w+=DOMAINS[k].weight;}});
+ if(w)return Math.round(s/w);
+ if(im.band&&BAND_VALUES[im.band]!=null)return BAND_VALUES[im.band];
+ return null;
+}
+function impBand(im){if(im.band)return im.band;var p=impOverall(im);return bandOf(p);}
+function impKindLabel(k){return k==='official'?'Official PMP exam':k==='training'?'Course assessment':'Mock exam';}
+function imports(){return (S.imports||[]).slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date));});}
+
+/* blended readiness per domain: in-app answers + recent imported reports */
+function blendedDomains(){
+ var out={},src={};
+ ['people','process','be'].forEach(function(k){
+  var parts=[];
+  var r=S.log.filter(function(x){return x.d===k;}).slice(-60);
+  if(r.length)parts.push({v:r.filter(function(x){return x.ok;}).length/r.length*100,w:Math.min(r.length,60)/30});
+  imports().slice(-5).forEach(function(im){var p=impDomPct(im.domains&&im.domains[k]);if(p!=null)parts.push({v:p,w:IMPORT_WEIGHTS[im.kind]||1});});
+  var sw=parts.reduce(function(a,b){return a+b.w;},0);
+  out[k]=sw?Math.round(parts.reduce(function(a,b){return a+b.v*b.w;},0)/sw):null;
+  src[k]=parts.length;
+ });
+ return out;
+}
+
+/* ---------- reading an uploaded report ---------- */
+function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Couldn’t load the reader. Check your connection.'));};document.head.appendChild(s);});}
+var LIBS=window.AT_LIBS||{pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',tess:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'};
+/* PMI's report shows domain and task bands as colors, not words, so we read the picture too. */
+var CHART_COLORS={'Needs Improvement':[229,69,91],'Below Target':[246,176,28],'Target':[108,196,181],'Above Target':[19,154,144]};
+function colorBand(r,g,b){var best=null,bd=60;for(var k in CHART_COLORS){var c=CHART_COLORS[k],d=Math.sqrt((r-c[0])*(r-c[0])+(g-c[1])*(g-c[1])+(b-c[2])*(b-c[2]));if(d<bd){bd=d;best=k;}}return best;}
+function readChart(canvas,labels){
+ /* labels: [{t:text,x,y,w,h}] in canvas pixels. Returns {domains:{k:band},tasks:{'k:n':band}} */
+ var W=canvas.width,H=canvas.height,ctx=canvas.getContext('2d'),px=ctx.getImageData(0,0,W,H).data,out={domains:{},tasks:{}};
+ function at(x,y){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return null;var i=(y*W+x)*4;return colorBand(px[i],px[i+1],px[i+2]);}
+ /* 1. pie: biggest block of band-colored pixels */
+ var G=6,gw=Math.ceil(W/G),gh=Math.ceil(H/G),cell=new Uint16Array(gw*gh);
+ for(var y=0;y<H;y+=2)for(var x=0;x<W;x+=2){var i=(y*W+x)*4;if(colorBand(px[i],px[i+1],px[i+2]))cell[Math.floor(y/G)*gw+Math.floor(x/G)]++;}
+ var seen=new Uint8Array(gw*gh),best=null;
+ for(var c=0;c<cell.length;c++){if(cell[c]<3||seen[c])continue;var st=[c],comp=[];seen[c]=1;while(st.length){var q=st.pop();comp.push(q);var cx=q%gw,cy=(q-cx)/gw;[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dd){var nx=cx+dd[0],ny=cy+dd[1];if(nx<0||ny<0||nx>=gw||ny>=gh)return;var n=ny*gw+nx;if(!seen[n]&&cell[n]>=3){seen[n]=1;st.push(n);}});}
+  if(!best||comp.length>best.length)best=comp;}
+ var doms=labels.filter(function(l){return /^(people|process|business)/i.test(l.t)&&!/:$/.test(l.t.trim());});
+ if(best&&best.length>40){
+  var sx=0,sy=0;best.forEach(function(q){var cx=q%gw,cy=(q-cx)/gw;sx+=cx;sy+=cy;});
+  var pcx=(sx/best.length+.5)*G,pcy=(sy/best.length+.5)*G,R=Math.sqrt(best.length*G*G/Math.PI);
+  doms.forEach(function(l){var k=/^people/i.test(l.t)?'people':/^process/i.test(l.t)?'process':'be';if(out.domains[k])return;
+   var lx=l.x+l.w/2,ly=l.y+l.h/2,dx=lx-pcx,dy=ly-pcy,dist=Math.sqrt(dx*dx+dy*dy);if(dist<R*0.9||dist>R*4)return;
+   var votes={};[0.35,0.5,0.65,0.8].forEach(function(f){[-0.08,0,0.08].forEach(function(da){var a=Math.atan2(dy,dx)+da;var b=at(pcx+Math.cos(a)*R*f,pcy+Math.sin(a)*R*f);if(b)votes[b]=(votes[b]||0)+1;});});
+   var top=Object.keys(votes).sort(function(a,b){return votes[b]-votes[a];})[0];if(top)out.domains[k]=top;});
+ }
+ /* 2. task bars: color to the right of each "Task n" label, grouped under the latest domain heading */
+ var heads=labels.filter(function(l){return /^(people|process|business\s*environment)\s*:/i.test(l.t);}).map(function(l){return {k:/^people/i.test(l.t)?'people':/^process/i.test(l.t)?'process':'be',y:l.y};});
+ labels.forEach(function(l){var m=l.t.match(/^task\s*(\d{1,2})\b/i);if(!m)return;var hd=heads.filter(function(h){return h.y<l.y;}).sort(function(a,b){return b.y-a.y;})[0];if(!hd)return;
+  var votes={},y0=l.y+l.h/2;for(var x=l.x+l.w;x<Math.min(W,l.x+l.w+W*0.7);x+=3){var b=at(x,y0);if(b)votes[b]=(votes[b]||0)+1;}
+  var top=Object.keys(votes).sort(function(a,b){return votes[b]-votes[a];})[0];if(top&&votes[top]>4)out.tasks[hd.k+':'+m[1]]=top;});
+ return out;
+}
+function mergeChart(acc,ch,off){Object.keys(ch.domains).forEach(function(k){if(!acc.domains[k])acc.domains[k]=ch.domains[k];});Object.keys(ch.tasks).forEach(function(k){acc.tasks[k]=ch.tasks[k];});}
+function pdfRead(file){
+ return (window.pdfjsLib?Promise.resolve():loadScript(LIBS.pdf+'pdf.min.js')).then(function(){
+  pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdf+'pdf.worker.min.js';return file.arrayBuffer();
+ }).then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(doc){
+  var n=Math.min(doc.numPages,8),texts=[],chart={domains:{},tasks:{}},heads=[];
+  var chain=Promise.resolve();
+  for(var i=1;i<=n;i++)(function(i){chain=chain.then(function(){return doc.getPage(i);}).then(function(pg){
+   var vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+   return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){return pg.getTextContent();}).then(function(tc){
+    texts.push(tc.items.map(function(it){return it.str;}).join(' '));
+    var labels=[];tc.items.forEach(function(it){if(!it.str.trim())return;var p=vp.convertToViewportPoint(it.transform[4],it.transform[5]);var h=(it.height||10)*2,w=(it.width||it.str.length*5)*2;labels.push({t:it.str.trim(),x:p[0],y:p[1]-h,w:w,h:h});});
+    /* carry the last domain heading onto the next page */
+    labels=heads.concat(labels);
+    var ch=readChart(cv,labels);mergeChart(chart,ch);
+    var hs=labels.filter(function(l){return /^(people|process|business\s*environment)\s*:/i.test(l.t);});if(hs.length){var last=hs[hs.length-1];heads=[{t:last.t,x:0,y:-1,w:0,h:0}];}
+   });});})(i);
+  return chain.then(function(){return {text:texts.join('\n'),chart:chart};});
+ });
+}
+function imageRead(file,onp){
+ return (window.Tesseract?Promise.resolve():loadScript(LIBS.tess)).then(function(){
+  return Promise.all([Tesseract.recognize(file,'eng',Object.assign({logger:function(m){if(m.status==='recognizing text'&&onp)onp(Math.round(m.progress*100));}},LIBS.tessOpts||{})),createImageBitmap(file)]);
+ }).then(function(r){
+  var data=r[0].data,bmp=r[1],cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;cv.getContext('2d').drawImage(bmp,0,0);
+  var labels=[];(data.lines||[]).forEach(function(ln){var ws=ln.words||[];ws.forEach(function(w,i){var t=w.text;if(/^task$/i.test(t)&&ws[i+1])t='Task '+ws[i+1].text;if(/^business/i.test(t)&&ws[i+1]&&/^environment/i.test(ws[i+1].text))t='Business Environment'+(/:/.test(ws[i+1].text)?':':'');labels.push({t:t,x:w.bbox.x0,y:w.bbox.y0,w:w.bbox.x1-w.bbox.x0,h:w.bbox.y1-w.bbox.y0});});});
+  return {text:data.text,chart:readChart(cv,labels)};
+ });
+}
+function fileRead(file,onp){
+ var n=file.name.toLowerCase();
+ if(/pdf/.test(file.type)||/\.pdf$/.test(n))return pdfRead(file);
+ if(/^image\//.test(file.type))return imageRead(file,onp);
+ return file.text().then(function(t){return {text:/<html|<body/i.test(t)?t.replace(/<[^>]+>/g,' '):t,chart:{domains:{},tasks:{}}};});
+}
+var BAND_RE=/(above\s+target|below\s+target|needs\s+improvement|target)/i;
+function normBand(s){s=String(s||'').toLowerCase().replace(/\s+/g,' ');return s==='above target'?'Above Target':s==='below target'?'Below Target':s==='needs improvement'?'Needs Improvement':s==='target'?'Target':'';}
+var DOM_RE={people:/\bpeople\b/gi,process:/\bprocess\b/gi,be:/business\s*environment|bus(?:iness)?\.?\s*env\.?/gi};
+function parseReport(raw,fname){
+ var t=String(raw||'').replace(/\s+/g,' ');
+ var d={source:'',kind:'mock',date:'',pct:'',correct:'',total:'',result:'',band:'',domains:{people:{},process:{},be:{}},notes:'',tasks:{}};
+ var found=0;
+ Object.keys(DOM_RE).forEach(function(k){
+  var re=DOM_RE[k],m;re.lastIndex=0;
+  while((m=re.exec(t))){
+   var win=t.slice(m.index+m[0].length,m.index+m[0].length+170);
+   var stop=win.search(/\bpeople\b|\bprocess\b|business\s*environment/i);if(stop>0)win=win.slice(0,stop);
+   var b=win.match(BAND_RE),pm=win.match(/(\d{1,3}(?:\.\d+)?)\s*%/),fr=win.match(/\b(\d{1,3})\s*(?:\/|out of|of)\s*(\d{1,3})\b/i);
+   var pct=null;
+   if(fr&&+fr[2]>=5&&+fr[2]<=200&&+fr[1]<=+fr[2])pct=Math.round(+fr[1]/+fr[2]*100);
+   else if(pm&&+pm[1]<=100&&+pm[1]!==DOMAINS[k].weight)pct=Math.round(+pm[1]);
+   if(b||pct!=null){if(b)d.domains[k].band=normBand(b[1]);if(pct!=null)d.domains[k].pct=pct;found++;break;}
+  }
+ });
+ var ov=t.match(/(?:overall|total|your|final)\s*(?:score|result|performance|percentage)?\s*(?:is|was|:|-)?\s*(\d{1,3}(?:\.\d+)?)\s*%/i)||t.match(/(?:score|result)\s*(?:of|:)?\s*(\d{1,3}(?:\.\d+)?)\s*%/i);
+ if(ov&&+ov[1]<=100)d.pct=Math.round(+ov[1]);
+ var fr2=t.match(/\b(\d{1,3})\s*(?:\/|out of)\s*(\d{2,3})\b\s*(?:questions|correct|points)?/i);
+ if(fr2&&+fr2[2]>=10&&+fr2[1]<=+fr2[2]){d.correct=+fr2[1];d.total=+fr2[2];if(d.pct==='')d.pct=Math.round(d.correct/d.total*100);}
+ var ob=t.match(/overall[^.]{0,80}?(above\s+target|below\s+target|needs\s+improvement|target)/i);if(ob)d.band=normBand(ob[1]);
+ if(/\bPASS(ED)?\b|congratulations/i.test(t)&&!/\bFAIL/i.test(t))d.result='pass';else if(/\bFAIL(ED)?\b|did not pass/i.test(t))d.result='fail';
+ var isPMI=/project management institute|\bPMI\b/i.test(t)&&/\bPMP\b|project management professional/i.test(t);
+ if(isPMI&&(/ccrs\.pmi\.org|exam analysis|overall performance|exam breakdown/i.test(t)||((d.result||found)&&!/mock exam|practice exam|simulat/i.test(t)))){d.kind='official';d.source='PMI — PMP exam';}
+ var srcs=[['PrepCast','PM PrepCast'],['Prepcore','Prepcore'],['Study Hall','PMI Study Hall'],['TIA','TIA Education'],['Udemy','Udemy'],['Simplilearn','Simplilearn'],['PMTraining','PMTraining'],['Brain Sensei','Brain Sensei'],['Talent Triangle','Talent Triangle'],['Coursera','Coursera'],['Velociteach','Velociteach'],['Exam Simulator','Exam simulator']];
+ if(!d.source)srcs.some(function(s){if(t.toLowerCase().indexOf(s[0].toLowerCase())>=0){d.source=s[1];return true;}return false;});
+ if(!d.source&&fname)d.source=fname.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').slice(0,40);
+ var dm=t.match(/\b(\d{4}-\d{2}-\d{2})\b/)||t.match(/\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})\b/i)||t.match(/\b(\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4})\b/i)||t.match(/\b(\d{1,2}\/\d{1,2}\/\d{2,4})\b/);
+ if(dm){var dt=new Date(dm[1]);if(!isNaN(dt))d.date=dt.toISOString().slice(0,10);}
+ if(d.kind==='official'){/* PMI reports bands, never percentages */['people','process','be'].forEach(function(k){delete d.domains[k].pct;});d.pct='';d.correct='';d.total='';}
+ d.found=found+(d.pct!==''?1:0)+(d.result?1:0);
+ return d;
+}
+
+/* ---------- import UI ---------- */
+var pendingFile=null;
+function openImport(){
+ modal('<span class="eyebrow">Add a score from elsewhere</span><h2>Upload a score report</h2><p>A PDF, screenshot or saved page from your official PMP result, another site’s mock exam, or a course assessment. Above Target reads it on this device and fills in what it finds. You check it before it’s saved.</p><label class="drop" id="impDrop"><input type="file" id="impFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.html,.htm,application/pdf,image/*,text/*"><b>Drop a report here or tap to choose</b><span>PDF, image, text or web page</span></label><div id="impStatus" class="fine"></div><div class="row" style="margin-top:12px"><button class="btn" data-impmanual>Enter scores by hand instead</button></div><p class="fine">Your file never leaves this device. Screenshots are read with on-device text recognition, which loads once from the web.</p>','');
+ var inp=$('#impFile'),drop=$('#impDrop');
+ inp.onchange=function(){if(inp.files[0])readImport(inp.files[0]);};
+ ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over');});});
+ ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over');});});
+ drop.addEventListener('drop',function(ev){if(ev.dataTransfer.files[0])readImport(ev.dataTransfer.files[0]);});
+}
+function readImport(file){
+ pendingFile=file;var st=$('#impStatus');st.textContent='Reading '+file.name+'…';
+ fileRead(file,function(p){st.textContent='Reading the image… '+p+'%';}).then(function(res){
+  var txt=res.text,d=parseReport(txt,file.name);d.text=String(txt||'').slice(0,4000);
+  var ch=res.chart||{domains:{},tasks:{}},nT=0;
+  ['people','process','be'].forEach(function(k){if(ch.domains[k]&&!d.domains[k].band){d.domains[k].band=ch.domains[k];d.found++;}});
+  Object.keys(ch.tasks).forEach(function(id){var p=id.split(':');if(+p[1]<=ECO_TASKS[p[0]].length){d.tasks[id]=ch.tasks[id];nT++;}});
+  if(nT)d.found++;
+  importForm(d,d.found?'Here’s what I found. Check every number against your report, fix anything that’s off, then save.':'I couldn’t find scores in that file. Fill them in below — the file will still be kept with this result if you like.');
+ }).catch(function(e){st.textContent=(e&&e.message)||'Couldn’t read that file.';importForm(parseReport('',file.name),'I couldn’t read that file automatically. Fill in the scores below.');});
+}
+function bandSel(id,v){return '<select id="'+id+'"><option value="">—</option>'+BANDS.slice().reverse().map(function(b){return '<option'+(v===b?' selected':'')+'>'+b+'</option>';}).join('')+'</select>';}
+function importForm(d,msg,editId){
+ d=d||{kind:'mock',domains:{people:{},process:{},be:{}},tasks:{}};d.domains=d.domains||{people:{},process:{},be:{}};d.tasks=d.tasks||{};
+ var h='<span class="eyebrow">'+(editId?'Edit imported score':'Check and save')+'</span><h2>'+(editId?'Edit score':'Your imported score')+'</h2>'+(msg?'<p class="dim">'+esc(msg)+'</p>':'');
+ h+='<div class="iform"><label class="fld">Type<select id="iKind">'+[['official','Official PMP exam result'],['mock','Mock exam from another site'],['training','Course or training assessment']].map(function(o){return '<option value="'+o[0]+'"'+(d.kind===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+ h+='<label class="fld">Source<input id="iSource" value="'+esc(d.source||'')+'" placeholder="e.g. PMI, a prep site, your course"></label>';
+ h+='<label class="fld">Date taken<input id="iDate" type="date" value="'+esc(d.date||todayStr())+'"></label>';
+ h+='<label class="fld">Overall %<input id="iPct" type="number" min="0" max="100" value="'+esc(d.pct)+'" placeholder="if shown"></label>';
+ h+='<label class="fld">Correct<input id="iCorrect" type="number" min="0" value="'+esc(d.correct)+'"></label>';
+ h+='<label class="fld">Out of<input id="iTotal" type="number" min="0" value="'+esc(d.total)+'"></label>';
+ h+='<label class="fld">Overall band'+bandSel('iBand',d.band)+'</label>';
+ h+='<label class="fld">Result<select id="iResult"><option value="">—</option><option value="pass"'+(d.result==='pass'?' selected':'')+'>Pass</option><option value="fail"'+(d.result==='fail'?' selected':'')+'>Fail</option></select></label></div>';
+ h+='<h4 style="margin-top:8px">By domain</h4><div class="idoms">'+['people','process','be'].map(function(k){var x=d.domains[k]||{};return '<div class="idom"><b>'+DOMAINS[k].label+'</b><label class="fld">%<input id="iP-'+k+'" type="number" min="0" max="100" value="'+esc(x.pct!=null?x.pct:'')+'"></label><label class="fld">Band'+bandSel('iB-'+k,x.band)+'</label></div>';}).join('')+'</div>';
+ h+='<details class="itasks"><summary>Task detail (optional — official reports show a band for each task)</summary>'+['people','process','be'].map(function(k){return '<h4>'+DOMAINS[k].label+'</h4>'+ECO_TASKS[k].map(function(t,i){var id=k+':'+(i+1);return '<label class="trow"><span>Task '+(i+1)+' · '+esc(t)+'</span>'+bandSel('iT-'+k+'-'+(i+1),d.tasks[id])+'</label>';}).join('');}).join('')+'</details>';
+ h+='<label class="fld">Notes<textarea id="iNotes" rows="2" placeholder="Anything to remember about this attempt">'+esc(d.notes||'')+'</textarea></label>';
+ if(pendingFile&&!editId)h+='<label class="tog"><input type="checkbox" id="iKeep" checked> Keep the report file in My Library</label>';
+ h+='<div class="row" style="margin-top:14px"><button class="btn primary" data-impsave="'+(editId||'')+'">Save score</button><button class="btn ghost" data-close>Cancel</button></div>';
+ modal(h,'');
+}
+function numOrNull(v){return v===''||v==null||isNaN(+v)?null:+v;}
+function saveImport(editId){
+ var im={id:editId||uid(),kind:$('#iKind').value,source:$('#iSource').value.trim()||impKindLabel($('#iKind').value),date:$('#iDate').value||todayStr(),pct:numOrNull($('#iPct').value),correct:numOrNull($('#iCorrect').value),total:numOrNull($('#iTotal').value),band:$('#iBand').value,result:$('#iResult').value,notes:$('#iNotes').value.trim(),domains:{},tasks:{}};
+ ['people','process','be'].forEach(function(k){im.domains[k]={pct:numOrNull($('#iP-'+k).value),band:$('#iB-'+k).value};});
+ ['people','process','be'].forEach(function(k){ECO_TASKS[k].forEach(function(_,i){var el=$('#iT-'+k+'-'+(i+1));if(el&&el.value)im.tasks[k+':'+(i+1)]=el.value;});});
+ var any=impOverall(im)!=null||im.result||['people','process','be'].some(function(k){return impDomPct(im.domains[k])!=null;});
+ if(!any){toast('Add at least an overall score, a result or one domain.');return;}
+ S.imports=S.imports||[];
+ var i=S.imports.findIndex(function(x){return x.id===im.id;});
+ if(i>=0){im.fileId=S.imports[i].fileId;S.imports[i]=im;}else S.imports.push(im);
+ var keep=$('#iKeep');
+ var done=function(){save();pendingFile=null;closeModal();render(current);showImportReport(im.id);toast('Score added to your readiness');};
+ if(keep&&keep.checked&&pendingFile){var fid=uid();libPut({id:fid,name:pendingFile.name,type:pendingFile.type||'',size:pendingFile.size,added:new Date().toISOString(),tag:'Score report',blob:pendingFile}).then(function(){im.fileId=fid;done();}).catch(done);}
+ else done();
+}
+function domainCoachHtml(k){var c=DOMAIN_COACH[k];if(!c)return '';
+ return '<div class="cb"><span class="l">'+DOMAINS[k].label+': what to work on</span><p>'+esc(c.focus)+'</p><p><b>What to look for</b></p><ul>'+c.look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Rules to keep</b></p><ul>'+c.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>Where to read more</b></p><ul><li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li><li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li></ul><button class="btn sm primary" data-pdom="'+k+'">Practice '+DOMAINS[k].label+'</button></div>';}
+function importReportHtml(im){
+ var ov=impOverall(im),band=impBand(im);
+ var sc={dom:{},pct:ov==null?'—':ov,c:im.correct!=null?im.correct:'',t:im.total||''};
+ var bands={};['people','process','be'].forEach(function(k){var x=im.domains&&im.domains[k]||{};bands[k]=x.band||bandOf(impDomPct(x));});
+ var pass=im.kind==='official'&&im.result?im.result==='pass':['Target','Above Target'].indexOf(band)>=0;
+ var h='<div class="report"><div class="rhead"><div><span class="eyebrow">'+esc(impKindLabel(im.kind))+' · '+esc(im.source)+' · '+fmtDate(im.date+'T12:00:00')+'</span><h2>'+(im.kind==='official'?'Official score report':'Imported score report')+'</h2></div><div class="verdict '+(pass?'ok':'no')+'"><small>'+(im.kind==='official'&&im.result?'Result':'Estimated result')+'</small><b>'+(im.kind==='official'&&im.result?(im.result==='pass'?'Pass':'Fail'):(band?(pass?'On track to pass':'Not yet'):'—'))+'</b><span>Overall: '+(band||'not reported')+'</span></div></div>';
+ h+='<div class="legend">'+BANDS.slice().reverse().map(function(b){return '<span><i style="background:'+BAND_COLORS[b]+'"></i>'+b+'</span>';}).join('')+'</div>';
+ h+='<div class="rbreak">'+donutBands(bands,ov,im)+'<div class="rdoms">'+['people','process','be'].map(function(k){var x=im.domains&&im.domains[k]||{},b=bands[k];return '<div class="rdom"><i style="background:'+(b?BAND_COLORS[b]:'#cfcfd6')+'"></i><b>'+DOMAINS[k].label+'</b><span>'+(b||'Not reported')+(x.pct!=null?' · '+x.pct+'%':'')+'</span></div>';}).join('')+'</div></div>';
+ var hasTasks=im.tasks&&Object.keys(im.tasks).length;
+ if(hasTasks){h+='<div class="rtasks">'+['people','process','be'].map(function(k){return '<div class="rtg"><h4>'+DOMAINS[k].label+' tasks</h4>'+ECO_TASKS[k].map(function(nm,i){var b=im.tasks[k+':'+(i+1)];var p=b?BAND_VALUES[b]:null;return '<div class="rt"><span class="tn">Task '+(i+1)+'<small>'+esc(nm)+'</small></span><span class="tb">'+(b?'<i style="width:'+p+'%;background:'+BAND_COLORS[b]+'"></i>':'')+'</span><span class="tv">'+(b?'<em class="nt" title="'+b+'">'+b.split(' ').map(function(w){return w[0];}).join('')+'</em>':'<em class="nt">—</em>')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';}
+ else h+='<p class="fine">No task detail on this report. Use Edit to add task bands if your report shows them.</p>';
+ if(im.notes)h+='<p><b>Notes:</b> '+esc(im.notes)+'</p>';
+ var weak=['people','process','be'].filter(function(k){var b=bands[k];return b==='Below Target'||b==='Needs Improvement';});
+ if(!weak.length){var vals=['people','process','be'].map(function(k){return {k:k,v:impDomPct(im.domains&&im.domains[k])};}).filter(function(x){return x.v!=null;}).sort(function(a,b){return a.v-b.v;});if(vals.length&&vals[0].v<BAND_VALUES['Above Target'])weak=[vals[0].k];}
+ h+='<div class="missed"><h3>'+(weak.length?'Where to focus next':'Above Target in every domain reported')+'</h3><p class="dim">Imported reports don’t include the questions themselves, so this coaching is by domain. Your missed-question coaching appears after exams you take here.</p><div class="coach">'+weak.map(domainCoachHtml).join('')+'</div></div>';
+ h+='<div class="row" style="margin-top:14px">'+(im.fileId?'<button class="btn sm" data-open="'+im.fileId+'">Open the original report</button>':'')+'<button class="btn sm" data-impedit="'+im.id+'">Edit</button><button class="btn sm ghost" data-impdel="'+im.id+'">Delete</button></div>';
+ return h+'</div>';
+}
+function donutBands(bands,ov,im){
+ var cx=210,cy=130,r=100,a0=-Math.PI/2,g='';
+ ['people','process','be'].forEach(function(k){var w=DOMAINS[k].weight/100,a1=a0+w*2*Math.PI,large=w>.5?1:0,col=bands[k]?BAND_COLORS[bands[k]]:'#cfcfd6';
+  var x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+  g+='<path d="M'+cx+','+cy+' L'+x0.toFixed(1)+','+y0.toFixed(1)+' A'+r+','+r+' 0 '+large+' 1 '+x1.toFixed(1)+','+y1.toFixed(1)+' Z" fill="'+col+'" stroke="var(--surface)" stroke-width="3"/>';
+  var am=(a0+a1)/2,lx=cx+(r+22)*Math.cos(am),ly=cy+(r+22)*Math.sin(am);
+  g+='<text x="'+lx.toFixed(0)+'" y="'+ly.toFixed(0)+'" text-anchor="'+(Math.cos(am)>0.2?'start':Math.cos(am)<-0.2?'end':'middle')+'" class="dl">'+(DOMAINS[k].short||DOMAINS[k].label)+' '+DOMAINS[k].weight+'%</text>';a0=a1;});
+ var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');
+ return '<svg viewBox="0 0 420 260" class="donut" role="img" aria-label="Domain breakdown">'+g+'<circle cx="'+cx+'" cy="'+cy+'" r="52" fill="var(--surface)"/><text x="'+cx+'" y="'+(cy+2)+'" text-anchor="middle" class="dc">'+big+'</text><text x="'+cx+'" y="'+(cy+22)+'" text-anchor="middle" class="ds">'+(im.correct!=null&&im.total?im.correct+' / '+im.total:(im.kind==='official'?'PMI result':'imported'))+'</text></svg>';
+}
+function showImportReport(id){var im=(S.imports||[]).filter(function(x){return x.id===id;})[0];if(!im)return;modal('<div class="mtop"><button class="btn sm" data-print>Print / save PDF</button></div>'+importReportHtml(im),'wide');}
+
+/* ================= Customize (edit everything) ================= */
+var edKey='QUESTIONS',edItem=null,edQ={search:'',domain:'all'};
+function saveOverrides(){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(contentOverrides));}catch(e){toast('Couldn’t save your edits: storage is full.');}}
+function setContent(k,v){contentOverrides[k]=v;window[k]=v;saveOverrides();}
+function resetContent(k){delete contentOverrides[k];window[k]=JSON.parse(JSON.stringify(CONTENT_ORIG[k]));saveOverrides();}
+function edMeta(){return EDITABLE.filter(function(e){return e.k===edKey;})[0];}
+function isMap(v){return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length&&Object.keys(v).every(function(k){return v[k]&&typeof v[k]==='object';});}
+function itemLabel(v,key){if(key!=null&&typeof key==='string')return key;if(typeof v==='string')return v;if(Array.isArray(v)){var s=v.filter(function(x){return typeof x==='string';})[0];return s||JSON.stringify(v).slice(0,60);}if(v&&typeof v==='object'){var keys=['t','n','w','g','s','title','name','label'];for(var i=0;i<keys.length;i++)if(typeof v[keys[i]]==='string')return v[keys[i]];var f=Object.keys(v).filter(function(k){return typeof v[k]==='string';})[0];return f?v[f]:'(item)';}return String(v);}
+function fieldKind(v){if(typeof v==='string')return 'str';if(typeof v==='number')return 'num';if(typeof v==='boolean')return 'bool';if(Array.isArray(v)&&v.every(function(x){return typeof x==='string';}))return 'lines';return 'json';}
+function fieldHtml(name,v,label){var k=fieldKind(v),id='f-'+name;
+ var l='<span>'+esc(label!=null?label:name)+'</span>';
+ if(k==='str')return '<label class="fld">'+l+'<textarea id="'+id+'" rows="'+Math.min(6,Math.max(1,Math.ceil(v.length/70)))+'">'+esc(v)+'</textarea></label>';
+ if(k==='num')return '<label class="fld">'+l+'<input id="'+id+'" type="number" step="any" value="'+v+'"></label>';
+ if(k==='bool')return '<label class="tog"><input id="'+id+'" type="checkbox"'+(v?' checked':'')+'> '+esc(label||name)+'</label>';
+ if(k==='lines')return '<label class="fld">'+l+' <small>(one per line)</small><textarea id="'+id+'" rows="'+Math.min(10,v.length+1)+'">'+esc(v.join('\n'))+'</textarea></label>';
+ return '<label class="fld">'+l+' <small>(advanced: JSON)</small><textarea id="'+id+'" rows="8" class="mono">'+esc(JSON.stringify(v,null,1))+'</textarea></label>';}
+function readField(name,orig){var el=$('#f-'+name),k=fieldKind(orig);if(!el)return orig;
+ if(k==='str')return el.value;if(k==='num')return el.value===''?0:+el.value;if(k==='bool')return el.checked;
+ if(k==='lines')return el.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+ return JSON.parse(el.value);}
+function itemFormHtml(v){
+ if(v===null||typeof v!=='object')return fieldHtml('v',v,'Value');
+ if(Array.isArray(v)){if(v.every(function(x){return typeof x!=='object';}))return v.map(function(x,i){return fieldHtml('i'+i,x,'Part '+(i+1));}).join('');return fieldHtml('v',v,'Value');}
+ return Object.keys(v).map(function(k){return fieldHtml('k_'+k,v[k],fieldName(k));}).join('');
+}
+var FIELD_NAMES={t:'Title',d:'Description',n:'Name',q:'Question',c:'Color',k:'Key',cue:'Spot it',not:'Trap',w:'Word / answer',m:'Meaning',good:'Good answers',bad:'Bad answers',s:'Scenario',a:'Correct step (0 = first)',g:'Group',r:'Rules',u:'Link',look:'What to look for',rule:'Rule',flow:'Flow to open',pm:'PMBOK 8 pointer',apg:'Agile Practice Guide pointer',focus:'Focus',rules:'Rules',label:'Label',short:'Short label',weight:'Weight (%)',min:'Minutes',items:'Items',steps:'Steps'};
+function fieldName(k){return FIELD_NAMES[k]||k;}
+function readItem(v){
+ if(v===null||typeof v!=='object')return readField('v',v);
+ if(Array.isArray(v)){if(v.every(function(x){return typeof x!=='object';}))return v.map(function(x,i){return readField('i'+i,x);});return readField('v',v);}
+ var o={};Object.keys(v).forEach(function(k){o[k]=readField('k_'+k,v[k]);});return o;
+}
+function blankLike(v){if(typeof v==='string')return '';if(typeof v==='number')return 0;if(typeof v==='boolean')return false;if(Array.isArray(v))return v.length&&v.every(function(x){return typeof x!=='object';})?v.map(blankLike):[];if(v&&typeof v==='object'){var o={};for(var k in v)o[k]=blankLike(v[k]);return o;}return '';}
+function rCustomize(){
+ var groups={};EDITABLE.forEach(function(e){(groups[e.g]=groups[e.g]||[]).push(e);});
+ var h='<div class="card intro"><span class="eyebrow">Customize</span><h2>Make it yours</h2><p>Every question, rule, flow, coaching note, score setting and link in Above Target can be edited here. Your edits are saved on this device and included in your backups. Reset any section to bring back the original.</p></div>';
+ h+='<div class="edwrap"><nav class="edlist">'+Object.keys(groups).map(function(g){return '<h4>'+esc(g)+'</h4>'+groups[g].map(function(e){var mod=e.special?!!contentOverrides.__questions:(e.k in contentOverrides);return '<button class="'+(e.k===edKey?'on':'')+'" data-edk="'+e.k+'">'+esc(e.l)+(mod?' <i>edited</i>':'')+'</button>';}).join('');}).join('')+'<button class="btn sm ghost" data-edresetall style="margin-top:12px">Reset all edits</button></nav><div class="edmain" id="edMain"></div></div>';
+ $('#p-customize').innerHTML=h;drawEditor();
+}
+function drawEditor(){
+ var m=edMeta(),el=$('#edMain');if(!el)return;
+ if(m.special==='questions'){drawQEditor();return;}
+ var v=window[m.k],h='<div class="card"><div class="edhead"><div><span class="eyebrow">'+esc(m.g)+'</span><h3>'+esc(m.l)+'</h3></div>'+((m.k in contentOverrides)?'<button class="btn sm ghost" data-edreset>Reset to original</button>':'')+'</div>';
+ if(typeof v==='string'){h+=fieldHtml('v',v,'Text')+'<button class="btn primary" data-edsave="__whole">Save</button>';}
+ else if(Array.isArray(v)){
+  h+='<div class="edrows">'+v.map(function(it,i){return '<div class="edrow"><span>'+esc(itemLabel(it)).slice(0,90)+'</span><div><button class="btn sm" data-edopen="'+i+'">Edit</button><button class="btn sm ghost" data-edmove="'+i+':-1" '+(i===0?'disabled':'')+'>↑</button><button class="btn sm ghost" data-edmove="'+i+':1" '+(i===v.length-1?'disabled':'')+'>↓</button><button class="btn sm ghost" data-eddel="'+i+'">✕</button></div></div>';}).join('')+'</div><button class="btn" data-edadd>+ Add item</button>';
+ } else if(isMap(v)){
+  h+='<div class="edrows">'+Object.keys(v).map(function(k){return '<div class="edrow"><span><b>'+esc(k)+'</b> · '+esc(itemLabel(v[k])).slice(0,70)+'</span><div><button class="btn sm" data-edopen="'+esc(k)+'">Edit</button><button class="btn sm ghost" data-eddel="'+esc(k)+'">✕</button></div></div>';}).join('')+'</div><button class="btn" data-edadd>+ Add entry</button>';
+ } else {h+=itemFormHtml(v)+'<button class="btn primary" data-edsave="__whole">Save</button>';}
+ h+='</div>';
+ if(edItem!=null&&!(typeof v==='string')&&(Array.isArray(v)||isMap(v))){var it=v[edItem];if(it!==undefined)h+='<div class="card edform"><span class="eyebrow">Editing</span><h3>'+esc(itemLabel(it,isMap(v)?edItem:null)).slice(0,90)+'</h3>'+itemFormHtml(it)+'<div class="row"><button class="btn primary" data-edsave="'+esc(edItem)+'">Save</button><button class="btn ghost" data-edcancel>Close</button></div></div>';}
+ el.innerHTML=h;
+}
+function edSave(which){
+ var m=edMeta(),v=JSON.parse(JSON.stringify(window[m.k]));
+ try{
+  if(which==='__whole')v=typeof v==='string'?readField('v',v):readItem(v);
+  else if(Array.isArray(v))v[+which]=readItem(v[+which]);
+  else v[which]=readItem(v[which]);
+ }catch(e){toast('Check the JSON field: '+e.message);return;}
+ setContent(m.k,v);toast('Saved');rCustomize();
+}
+/* question editor */
+function qById(id){return QUESTIONS.filter(function(q){return q.id===id;})[0];}
+function qEdits(){var o=contentOverrides.__questions||(contentOverrides.__questions={edits:{},deleted:[],added:[]});o.edits=o.edits||{};o.deleted=o.deleted||[];o.added=o.added||[];return o;}
+function drawQEditor(){
+ var list=QUESTIONS.filter(function(q){return (edQ.domain==='all'||q.domain===edQ.domain)&&(!edQ.search||(q.prompt+' '+q.task+' '+q.id).toLowerCase().indexOf(edQ.search.toLowerCase())>=0);});
+ var h='<div class="card"><div class="edhead"><div><span class="eyebrow">Questions</span><h3>Question bank · '+QUESTIONS.length+' questions</h3></div>'+(contentOverrides.__questions?'<button class="btn sm ghost" data-edreset>Reset to original</button>':'')+'</div>';
+ h+='<div class="filters"><label>Search<input id="qSearch" value="'+esc(edQ.search)+'" placeholder="words in the question"></label><label>Domain<select id="qDom"><option value="all">All</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(edQ.domain===k?' selected':'')+'>'+DOMAINS[k].label+'</option>';}).join('')+'</select></label><button class="btn primary" data-qnew>+ New question</button></div>';
+ h+='<div class="edrows" style="margin-top:12px">'+list.slice(0,40).map(function(q){return '<div class="edrow"><span><small class="chip">'+DOMAINS[q.domain].label+'</small>'+(q.__gen?'<small class="chip ghost">auto-generated</small>':'')+esc(q.__gen?(q.mnemonic||q.id)+' (numbers change each time)':q.prompt).slice(0,120)+'</span><div><button class="btn sm" data-qedit="'+q.id+'">Edit</button><button class="btn sm ghost" data-qdel="'+q.id+'">✕</button></div></div>';}).join('')+(list.length>40?'<p class="fine">Showing 40 of '+list.length+'. Search to narrow it down.</p>':'')+'</div></div>';
+ if(edItem)h+=qFormHtml(edItem==='__new'?null:qById(edItem));
+ $('#edMain').innerHTML=h;
+ $('#qSearch').oninput=function(e){edQ.search=e.target.value;var pos=e.target.selectionStart;drawQEditor();var s=$('#qSearch');s.focus();s.setSelectionRange(pos,pos);};
+ $('#qDom').onchange=function(e){edQ.domain=e.target.value;drawQEditor();};
+ var fd=$('#qfDomain');if(fd)fd.onchange=function(){var t=$('#qfTask');t.innerHTML=ECO_TASKS[fd.value].map(function(n,i){return '<option>Task '+(i+1)+' — '+esc(n)+'</option>';}).join('');};
+}
+function qFormHtml(q){
+ var gen=q&&q.__gen;var x=q&&!gen?q:{domain:q?q.domain:'people',task:q?q.task:'',type:q?q.type:'situational',prompt:'',choices:['','','',''],correct:0,explain:'',mnemonic:q?q.mnemonic||'':'',patterns:q?q.patterns||[]:[]};
+ var h='<div class="card edform"><span class="eyebrow">'+(q?'Edit question':'New question')+'</span>'+(gen?'<p class="fine">This is an auto-generated question whose numbers change each time. Saving here replaces it with one fixed question.</p>':'');
+ h+='<div class="iform"><label class="fld">Domain<select id="qfDomain">'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(x.domain===k?' selected':'')+'>'+DOMAINS[k].label+'</option>';}).join('')+'</select></label>';
+ h+='<label class="fld">ECO task<select id="qfTask">'+ECO_TASKS[x.domain].map(function(n,i){var v='Task '+(i+1)+' — '+n;return '<option'+(String(x.task).indexOf('Task '+(i+1)+' ')===0?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';
+ h+='<label class="fld">Type<select id="qfType">'+['situational','knowledge','formula'].map(function(t){return '<option'+(x.type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label></div>';
+ h+='<label class="fld">Question<textarea id="qfPrompt" rows="3">'+esc(x.prompt)+'</textarea></label>';
+ h+=x.choices.map(function(c,i){return '<label class="fld chrow"><span><input type="radio" name="qfCorrect" value="'+i+'"'+(x.correct===i?' checked':'')+'> Choice '+'ABCD'[i]+(x.correct===i?' (correct)':'')+'</span><textarea id="qfC'+i+'" rows="2">'+esc(c)+'</textarea></label>';}).join('');
+ h+='<p class="fine">Select the correct choice with its circle. Choices are shuffled when shown.</p>';
+ h+='<label class="fld">Explanation<textarea id="qfExplain" rows="3">'+esc(x.explain)+'</textarea></label>';
+ h+='<label class="fld">Memory line<input id="qfMnemonic" value="'+esc(x.mnemonic||'')+'"></label>';
+ h+='<div class="fld"><span>Thinking patterns (drive the coaching)</span><div class="pchecks">'+Object.keys(PATTERN_COACH).map(function(p){return '<label><input type="checkbox" class="qfPat" value="'+p+'"'+((x.patterns||[]).indexOf(p)>=0?' checked':'')+'> '+esc(PATTERN_COACH[p].rule)+'</label>';}).join('')+'</div></div>';
+ h+='<div class="row"><button class="btn primary" data-qsave="'+(q?q.id:'__new')+'">Save question</button><button class="btn ghost" data-edcancel>Close</button></div></div>';
+ return h;
+}
+function qSave(id){
+ var choices=[0,1,2,3].map(function(i){return $('#qfC'+i).value.trim();});
+ var c=$$('input[name="qfCorrect"]').filter(function(r){return r.checked;})[0];
+ var nq={domain:$('#qfDomain').value,task:$('#qfTask').value,type:$('#qfType').value,prompt:$('#qfPrompt').value.trim(),choices:choices,correct:c?+c.value:0,explain:$('#qfExplain').value.trim(),mnemonic:$('#qfMnemonic').value.trim(),patterns:$$('.qfPat').filter(function(x){return x.checked;}).map(function(x){return x.value;})};
+ if(!nq.prompt||choices.some(function(x){return !x;})){toast('Add the question and all four choices.');return;}
+ var o=qEdits();
+ if(id==='__new'){nq.id='u'+uid();o.added.push(nq);}
+ else{var added=o.added.filter(function(a){return a.id===id;})[0];if(added){Object.assign(added,nq);}else o.edits[id]=nq;}
+ saveOverrides();applyQuestionEdits();edItem=null;toast('Question saved');drawQEditor();
+}
+function qDelete(id){if(!confirm('Delete this question?'))return;var o=qEdits();var i=o.added.findIndex(function(a){return a.id===id;});if(i>=0)o.added.splice(i,1);else if(o.deleted.indexOf(id)<0)o.deleted.push(id);saveOverrides();applyQuestionEdits();drawQEditor();}
+
+function extraClick(t,ds){
+ if('impopen' in ds){openImport();return true;}
+ if('impmanual' in ds){pendingFile=null;importForm(null,'Copy the numbers from your report. Fill in what it shows; leave the rest blank.');return true;}
+ if(ds.impsave!=null){saveImport(ds.impsave||null);return true;}
+ if(ds.impedit){var im=(S.imports||[]).filter(function(x){return x.id===ds.impedit;})[0];if(im){pendingFile=null;importForm(JSON.parse(JSON.stringify(im)),'',im.id);}return true;}
+ if(ds.impdel){if(confirm('Delete this imported score?')){S.imports=(S.imports||[]).filter(function(x){return x.id!==ds.impdel;});save();closeModal();render(current);}return true;}
+ if(ds.impreport){showImportReport(ds.impreport);return true;}
+ if(ds.pdom){closeModal();pf.domain=ds.pdom;pf.type='all';pf.n=20;startPractice();return true;}
+ if(ds.edk){edKey=ds.edk;edItem=null;rCustomize();return true;}
+ if(ds.edopen!=null){edItem=ds.edopen;drawEditor();var f=$('.edform');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+ if('edcancel' in ds){edItem=null;drawEditor();return true;}
+ if(ds.edsave!=null){edSave(ds.edsave);return true;}
+ if('edadd' in ds){var m=edMeta(),v=JSON.parse(JSON.stringify(window[m.k]));
+  if(Array.isArray(v)){v.push(v.length?blankLike(v[0]):'');setContent(m.k,v);edItem=String(v.length-1);rCustomize();}
+  else{var key=prompt('Name for the new entry (letters, numbers, dashes):');if(!key)return true;key=key.trim().replace(/[^\w-]/g,'-');if(v[key]){toast('That name is taken.');return true;}var first=v[Object.keys(v)[0]];v[key]=first?blankLike(first):{};setContent(m.k,v);edItem=key;rCustomize();}
+  return true;}
+ if(ds.eddel!=null){if(!confirm('Delete this item?'))return true;var m2=edMeta(),v2=JSON.parse(JSON.stringify(window[m2.k]));if(Array.isArray(v2))v2.splice(+ds.eddel,1);else delete v2[ds.eddel];setContent(m2.k,v2);edItem=null;rCustomize();return true;}
+ if(ds.edmove){var m3=edMeta(),v3=JSON.parse(JSON.stringify(window[m3.k])),p=ds.edmove.split(':'),i=+p[0],j=i+(+p[1]);var tmp=v3[i];v3[i]=v3[j];v3[j]=tmp;setContent(m3.k,v3);rCustomize();return true;}
+ if('edreset' in ds){if(!confirm('Reset this section to the original?'))return true;var m4=edMeta();if(m4.special){delete contentOverrides.__questions;saveOverrides();location.reload();return true;}resetContent(m4.k);edItem=null;rCustomize();return true;}
+ if('edresetall' in ds){if(confirm('Remove every edit you’ve made to the app’s content?')){localStorage.removeItem(CONTENT_KEY);location.reload();}return true;}
+ if(ds.qedit){edItem=ds.qedit;drawQEditor();var f2=$('.edform');if(f2)f2.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+ if('qnew' in ds){edItem='__new';drawQEditor();var f3=$('.edform');if(f3)f3.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+ if(ds.qsave){qSave(ds.qsave);return true;}
+ if(ds.qdel){qDelete(ds.qdel);return true;}
+ return false;
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click',function(e){
  var t=e.target.closest('button,a,label');if(!t)return;var ds=t.dataset;
+ if(extraClick(t,ds))return;
  if(t.closest('.nav')&&ds.tab){go(ds.tab);return;}
  if(ds.go){closeModal();go(ds.go);return;}
  if(ds.start){startExam(ds.start);return;}
