@@ -1070,7 +1070,7 @@ function rPractice(){
  h+='<label>Format<select id="pfF"><option value="all">All PMI formats</option>'+Object.keys(FORMAT_LABELS).map(function(k){return '<option value="'+k+'"'+(pf.format===k?' selected':'')+'>'+FORMAT_LABELS[k]+'</option>';}).join('')+'<option value="case"'+(pf.format==='case'?' selected':'')+'>Case studies (linked sets)</option></select></label>';
  h+='<label>Difficulty<select id="pfX">'+[['adaptive','Adaptive (recommended)'],['1','Foundation'],['2','Exam level'],['3','Hard: hierarchy and signal words']].map(function(o){return '<option value="'+o[0]+'"'+(pf.diff===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
  h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
- h+='<button class="btn primary" data-practice>Start round</button></div><p class="fine" style="margin-top:10px">'+QUESTIONS.length.toLocaleString()+' questions in the bank. <button class="linkbtn" data-addq>Add your own questions</button></p></div>';
+ h+='<button class="btn primary" data-practice>Start round</button></div><div class="pquick"><span>Quick start</span><button class="btn" data-quick="mixed">Mixed round (20)</button><button class="btn" data-quick="cases">Case study set</button><button class="btn" data-addq>+ Add questions</button></div><p class="fine">'+QUESTIONS.length.toLocaleString()+' questions in the bank, including '+caseGroups(QUESTIONS).length+' case studies.</p></div>';
  h+='<div class="card"><span class="eyebrow">By ECO task</span><div class="taskpick">'+Object.keys(ECO_TASKS).map(function(d){return '<div><h4>'+esc(DOMAINS[d].label)+'</h4>'+ECO_TASKS[d].map(function(t,i){var n=QUESTIONS.filter(function(q){return q.domain===d&&taskNo(q)===i+1;}).length;return n?'<button class="tp" data-task="'+d+':'+(i+1)+'"><span>'+(i+1)+'. '+esc(t)+'</span><small>'+n+'</small></button>':'';}).join('')+'</div>';}).join('')+'</div></div>';
  $('#p-practice').innerHTML=h;
 }
@@ -1123,6 +1123,7 @@ document.addEventListener('click',function(e){
  if('install' in ds&&installEvt){installEvt.prompt();installEvt.userChoice.then(function(){installEvt=null;rSettings();});return;}
  if(ds.export){exportBackup(ds.export==='full');return;}
  if('addq' in ds){openAddQuestions();return;}
+ if(ds.quick){if(ds.quick==='cases')startCasePractice(1);else{var pool=QUESTIONS.filter(function(q){return !q.caseId;}),c={people:7,process:8,be:5},all=[];['people','process','be'].forEach(function(d){all=all.concat(pickWeighted(pool.filter(function(q){return q.domain===d;}),c[d],userLevel().mix));});startRun('practice','Mixed round',shuffle(all).map(prep),null,true,pool);}return;}
  if('reset' in ds){if(confirm('Erase all progress on this device? This can’t be undone.')){var th=S.theme;S=blank();S.theme=th;S.profile.onboarded=true;save();updChrome();render(current);toast('Progress erased');}return;}
  if('onb' in ds){S.profile.name=($('#oName').value||'').trim();S.profile.examDate=$('#oDate').value||'';S.profile.onboarded=true;save();closeModal();updChrome();render(current);if(ds.onb==='tour')startTour(0);return;}
 });
@@ -1177,7 +1178,7 @@ function progHandlers(){
   drill:function(d,n){startPractice(d+':'+n);},
   domain:function(d){var pool=QUESTIONS.filter(function(q){return q.domain===d&&!q.caseId;});startRun('practice','Focus: '+DOMAINS[d].label,pickWeighted(pool,10,userLevel().mix).map(prep),null,true,pool);},
   cases:function(){startCasePractice(1);},
-  practice:function(){var pool=QUESTIONS.filter(function(q){return !q.caseId;});startRun('practice','Daily practice',pickWeighted(pool,(S.prog&&S.prog.goal)||20,userLevel().mix).map(prep),null,true,pool);}
+  practice:function(){var pool=QUESTIONS.filter(function(q){return !q.caseId;});startRun('practice','Mixed round',pickWeighted(pool,(S.prog&&S.prog.goal)||20,userLevel().mix).map(prep),null,true,pool);}
  };
 }
 /* ---- Add questions (shared tool in js/qadd.js) ---- */
