@@ -386,3 +386,5 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .linkbtn{background:none;border:0;padding:0;color:var(--red,#c91521);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 
 .pquick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}.pquick span{font-size:12.5px;font-weight:600;color:var(--dim);margin-right:4px}
+
+.btn.armed{background:var(--red);color:#fff;border-color:var(--red)}

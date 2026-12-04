@@ -915,7 +915,8 @@ function startExam(kind){
  startRun(kind==='diagnostic'?'diagnostic':'mock',e.t,buildExam(e.n,kind==='diagnostic'?LEVELS[1].mix:null),timed?e.min*60:null,false);
 }
 function startRun(kind,title,qs,secs,instant,pool){
- run={kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{},pool:pool||null,streak:0,level:userLevel().n};
+ var from=current;
+ run={from:from,kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{},pool:pool||null,streak:0,level:userLevel().n};
  go(instant?'practice':'exams');
  if(secs){clearInterval(run.timer);run.timer=setInterval(function(){if(!run||run.done)return;run.left--;var t=$('#clock');if(t)t.textContent=clock(run.left);if(run.left<=0){toast('Time’s up — submitting.');submitRun();}},1000);}
 }
@@ -1107,7 +1108,11 @@ document.addEventListener('click',function(e){
   if('flag' in ds){run.flag[run.i]=!run.flag[run.i];drawRun();return;}
   if(ds.jump!=null){run.i=+ds.jump;drawRun();return;}
   if('submit' in ds){submitRun();return;}
-  if('quit' in ds){var r0=run,ix=r0.instant?r0.ans.map(function(a,i){return a==null?-1:i;}).filter(function(i){return i>=0;}):[];if(confirm(ix.length?'Leave this round? The '+ix.length+' question'+(ix.length>1?'s':'')+' you answered still count toward today’s plan.':'Quit without scoring?')){clearInterval(r0.timer);if(ix.length)recordAttempt(r0.kind,r0.title,ix.map(function(i){return r0.qs[i];}),ix.map(function(i){return r0.ans[i];}));run=null;render(current);}return;}
+  if('quit' in ds){var r0=run;
+   if(!r0.instant&&!r0.quitArm){r0.quitArm=true;t.textContent='Tap again to quit';t.classList.add('armed');setTimeout(function(){if(run===r0){r0.quitArm=false;var b=$('[data-quit]');if(b){b.textContent='Quit';b.classList.remove('armed');}}},3500);return;}
+   var ix=r0.instant?r0.ans.map(function(a,i){return a==null?-1:i;}).filter(function(i){return i>=0;}):[];clearInterval(r0.timer);
+   if(ix.length){recordAttempt(r0.kind,r0.title,ix.map(function(i){return r0.qs[i];}),ix.map(function(i){return r0.ans[i];}));toast(ix.length+' answer'+(ix.length>1?'s':'')+' saved toward today’s plan.');}
+   run=null;go(r0.from&&TITLES[r0.from]?r0.from:current);return;}
  }
  if('practice' in ds){pf.domain=$('#pfD').value;pf.type=$('#pfT').value;pf.n=+$('#pfN').value;startPractice();return;}
  if(ds.task){startPractice(ds.task);return;}

@@ -150,7 +150,7 @@ var QAdd=(function(){
    $('#qa4c').addEventListener('click',function(){var t=$('#qa4p').textContent;var done=function(){msg('qa4m','Copied. Paste it into your AI assistant.',true);};try{navigator.clipboard.writeText(t).then(done,function(){sel();});}catch(e){sel();}
     function sel(){var r=document.createRange();r.selectNodeContents($('#qa4p'));var s=getSelection();s.removeAllRanges();s.addRange(r);msg('qa4m','Selected — press Ctrl+C (or ⌘C) to copy.',true);}});
    $('#qa4g').addEventListener('click',function(){tab='many';draw();});}
-  if(tab==='mine'){[].forEach.call(ov.querySelectorAll('[data-qadel]'),function(b){b.addEventListener('click',function(){if(!confirm('Remove this from the bank?'))return;cfg.removeUser(b.getAttribute('data-qadel'));draw();});});}
+  if(tab==='mine'){[].forEach.call(ov.querySelectorAll('[data-qadel]'),function(b){b.addEventListener('click',function(){if(!b.getAttribute('data-armed')){b.setAttribute('data-armed','1');b.textContent='Click again to remove';b.style.background='#c91521';b.style.color='#fff';setTimeout(function(){if(document.body.contains(b)){b.removeAttribute('data-armed');b.textContent='Remove';b.style.background='';b.style.color='';}},3500);return;}cfg.removeUser(b.getAttribute('data-qadel'));draw();});});}
  }
  function open(c,startTab){cfg=c;tab=startTab||'one';
   if(!document.getElementById('qa-css')){var st=el('style',{id:'qa-css'});st.textContent=css;document.head.appendChild(st);}
