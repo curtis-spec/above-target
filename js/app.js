@@ -14,7 +14,8 @@ var KEY='above-target:v1';
 var S;
 function blank(){return {profile:{name:'',examDate:'',hoursPerWeek:8,onboarded:false},theme:'auto',attempts:[],imports:[],log:[],flash:{},planDone:{},created:new Date().toISOString()};}
 function load(){try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):blank();}catch(e){S=blank();}var b=blank();for(var k in b){if(!(k in S))S[k]=b[k];}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Couldn’t save: this browser’s storage is full or blocked.');}}
+var saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!saveWarned){saveWarned=true;toast('This preview can’t save progress. Open the app in a browser to keep your progress.');}}}
 
 /* IndexedDB for the personal library */
 var DB=null;
@@ -85,7 +86,7 @@ function reportHtml(att){
 /* ---------------- shell ---------------- */
 var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',calc:'Calculator',progress:'Progression',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
 var current='dashboard';
-function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(tab);window.scrollTo(0,0);}
+function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab){try{history.replaceState(null,'','#'+tab);}catch(e){}}render(tab);window.scrollTo(0,0);}
 function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,calc:rCalc,progress:rProgress,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
 function daysLeft(){if(!S.profile.examDate)return null;var d=Math.ceil((new Date(S.profile.examDate+'T09:00:00')-new Date())/864e5);return d;}
 function updChrome(){var d=daysLeft();$('#topDays').textContent=d==null?'—':Math.max(0,d);$('#sideDays').textContent=d==null?'—':Math.max(0,d);$('#topSub').textContent=S.profile.examDate?'Exam on '+fmtDate(S.profile.examDate+'T09:00:00'):'Set your exam date in Settings';}
@@ -253,7 +254,7 @@ function rLibrary(){
 }
 function addFiles(files){
  var arr=Array.prototype.slice.call(files||[]);if(!arr.length)return;
- if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
  Promise.all(arr.map(function(f){return libPut({id:uid(),name:f.name,type:f.type||'',size:f.size,added:new Date().toISOString(),tag:'',blob:f});})).then(function(){toast(arr.length+' file'+(arr.length>1?'s':'')+' added to your library');drawLib();}).catch(function(e){toast('Couldn’t save: '+(e&&e.message||'storage error'));});
 }
 function drawLib(){
@@ -262,7 +263,7 @@ function drawLib(){
   if(!list.length){el.innerHTML='<div class="card empty"><p>Your library is empty. Need the guides? <button class="link" data-go="materials">See where to get them →</button></p></div>';return;}
   el.innerHTML=list.map(function(f){var ext=(f.name.split('.').pop()||'').toUpperCase().slice(0,4);return '<div class="card lf"><span class="ext">'+esc(ext)+'</span><div class="lm"><b>'+esc(f.name)+'</b><small>'+fmtSize(f.size)+' · added '+fmtDate(f.added)+(f.tag?' · '+esc(f.tag):'')+'</small></div><div class="la"><button class="btn sm primary" data-open="'+f.id+'">Open</button><button class="btn sm ghost" data-tag="'+f.id+'">Label</button><button class="btn sm ghost" data-del="'+f.id+'" aria-label="Delete">✕</button></div></div>';}).join('');
  }).catch(function(){el.innerHTML='<div class="card"><p>This browser is blocking on-device storage (private browsing can do this), so the library is unavailable here.</p></div>';});
- if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){var q=$('#quota');if(q&&e.quota)q.textContent='Using '+fmtSize(e.usage||0)+' of about '+fmtSize(e.quota)+' available to this app.';});
+ try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){var q=$('#quota');if(q&&e.quota)q.textContent='Using '+fmtSize(e.usage||0)+' of about '+fmtSize(e.quota)+' available to this app.';}).catch(function(){});}catch(e){}
 }
 function openFile(id){
  libGet(id).then(function(f){if(!f)return;viewerURL=URL.createObjectURL(f.blob);
