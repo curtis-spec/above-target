@@ -69,7 +69,7 @@ var Progress=(function(){
    diag:exams.filter(function(x){return x.kind==='diagnostic';}).length,mocks:exams.filter(function(x){return x.kind==='mock';}).length,
    fullMocks:exams.filter(function(x){return x.kind==='mock'&&x.n>=150;}).length,bestMock:exams.filter(function(x){return x.kind==='mock'&&x.n>=40;}).reduce(function(m,x){return Math.max(m,x.pct||0);},0),authored:src.authored||0};
   var fresh=[],badges=BADGES.map(function(b){var r=b.f(c),earned=r[0]>=r[1];if(earned&&!st.badges[b.id]){st.badges[b.id]=Date.now();fresh.push(b);}return {b:b,cur:Math.min(r[0],r[1]),of:r[1],earned:!!st.badges[b.id],at:st.badges[b.id]};});
-  src.save(st);
+  st.planDaysTotal=c.planDaysTotal;src.save(st);
   return {st:st,items:items,doneToday:doneToday,cur:cur,best:st.best,week:week,badges:badges,fresh:fresh,focus:focus,fd:fd,fdPct:dval(fd),dacc:dacc,todayN:td.length};
  }
  var css='.pg-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin:0 0 18px}.pg-wrap>.pg-c{min-width:0}@media(max-width:900px){.pg-wrap{grid-template-columns:1fr}}'+
@@ -89,31 +89,38 @@ var Progress=(function(){
  '.pg-sum{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}.pg-sum b{font-size:22px}.pg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pg-tabs button{border:1px solid rgba(128,128,150,.35);background:transparent;color:inherit;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.pg-tabs button.on{background:#23233c;color:#fff;border-color:#23233c}';
  var bandCol=function(p){return p==null?'#8a8aa0':p>=80?'#0b8f7c':p>=68?'#0b98a5':p>=55?'#e0962b':'#c91521';};
  var filt='all';
- function render(el,src,h){
+ function badgeHtml(b){var isNew=b.earned&&Date.now()-b.at<2*864e5;return '<div class="pg-bd '+(b.earned?'got':'lock')+'" title="'+esc(b.b.d)+'">'+(isNew?'<em>NEW</em>':'')+'<div class="ic">'+b.b.i+'</div><b>'+esc(b.b.n)+'</b><span>'+esc(b.b.d)+'</span>'+(b.earned?'<span style="margin-top:4px;opacity:.6">Earned '+new Date(b.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</span>':(b.of>1?'<div class="pg-bar"><i style="width:'+Math.round(b.cur/b.of*100)+'%"></i></div><span style="margin-top:3px">'+b.cur.toLocaleString()+' / '+b.of.toLocaleString()+'</span>':'<span style="margin-top:4px;opacity:.6">Not yet</span>'))+'</div>';}
+ function libraryHtml(r){var got=r.badges.filter(function(b){return b.earned;}).length,next=r.badges.filter(function(b){return !b.earned;}).sort(function(a,b){return b.cur/b.of-a.cur/a.of;}).slice(0,3),groups=['all','Plan','Practice','Mastery','Exams'];
+  var x='<div class="pg-c pg-badges"><span class="pg-k">Badge library</span><div class="pg-sum"><span><b>'+got+'</b> of '+r.badges.length+' earned</span><span><b>'+r.cur+'</b> day streak</span><span><b>'+r.best+'</b> best streak</span><span><b>'+r.st.planDaysTotal+'</b> plan days completed</span></div>';
+  if(next.length)x+='<p style="margin:10px 0 0;font-size:13.5px"><b>Closest next:</b> '+next.map(function(n){return n.b.i+' '+esc(n.b.n)+' ('+n.cur.toLocaleString()+' / '+n.of.toLocaleString()+')';}).join(' · ')+'</p>';
+  x+='<div class="pg-tabs">'+groups.map(function(g){return '<button data-pgf="'+g+'" class="'+(filt===g?'on':'')+'">'+(g==='all'?'All':g)+'</button>';}).join('')+'</div>';
+  return x+'<div class="pg-bg">'+r.badges.filter(function(b){return filt==='all'||b.b.g===filt||(filt==='Mastery'&&b.b.g==='Bonus');}).sort(function(a,b){return (b.earned?1:0)-(a.earned?1:0);}).map(badgeHtml).join('')+'</div></div>';}
+ function render(el,src,h,opt){opt=opt||{};
   if(!el)return null;if(!document.getElementById('pg-css')){var s=document.createElement('style');s.id='pg-css';s.textContent=css;document.head.appendChild(s);}
   var r=compute(src);
   var x='<div class="pg-wrap">';
   /* today's plan + streak */
-  x+='<div class="pg-c"><span class="pg-k">Today’s plan</span><div class="pg-streak"><div class="pg-fl'+(r.cur?'':' off')+'">🔥</div><div class="pg-sn"><b>'+r.cur+'</b><span>day plan streak · best '+r.best+'</span></div><div class="pg-week">'+r.week.map(function(w){var dn=new Date(w.k+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'}).slice(0,2);return '<div class="pg-d'+(w.on?' on':'')+(w.today?' today':'')+'" title="'+w.k+' · '+w.n+' answered"><i></i>'+dn+'</div>';}).join('')+'</div></div>';
+  if(opt.mode!=='full'){x+='<div class="pg-c"><span class="pg-k">Today’s plan</span><div class="pg-streak"><div class="pg-fl'+(r.cur?'':' off')+'">🔥</div><div class="pg-sn"><b>'+r.cur+'</b><span>day plan streak · best '+r.best+'</span></div><div class="pg-week">'+r.week.map(function(w){var dn=new Date(w.k+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'}).slice(0,2);return '<div class="pg-d'+(w.on?' on':'')+(w.today?' today':'')+'" title="'+w.k+' · '+w.n+' answered"><i></i>'+dn+'</div>';}).join('')+'</div></div>';
   x+='<ul class="pg-items">'+r.items.map(function(it){var ok=it.v>=it.of;return '<li><span class="pg-ck'+(ok?' ok':'')+'">'+(ok?'✓':'')+'</span><div><div>'+esc(it.l)+'</div><div class="pg-bar"><i style="width:'+Math.round(it.v/it.of*100)+'%"></i></div><small>'+it.v+' of '+it.of+'</small></div>'+(ok?'<span></span>':'<button class="pg-b" data-pg="'+it.act+'"'+(it.d?' data-pgd="'+it.d+'"':'')+'>Go</button>')+'</li>';}).join('')+'</ul>';
   x+=r.doneToday?'<div class="pg-done">Plan complete for today. '+(r.cur>1?'That’s '+r.cur+' days in a row.':'Come back tomorrow to start a streak.')+'</div>':'<div class="pg-goal">'+(r.cur?'Finish today’s plan to keep your '+r.cur+'-day streak.':'Finish all three to start a streak.')+'</div>';
   x+='<div class="pg-goal">Daily question goal <select data-pggoal>'+[10,15,20,30,40,50].map(function(n){return '<option'+(n===r.st.goal?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div></div>';
+  }
   /* focus areas */
+  if(opt.mode!=='full'){
   x+='<div class="pg-c"><span class="pg-k">Focus areas</span><h3>'+esc(src.domainLabel(r.fd))+(src.pctLabel&&src.pctLabel[r.fd]?' · '+esc(src.pctLabel[r.fd]):r.fdPct!=null?' · '+r.fdPct+'%':'')+'</h3><p style="margin:0 0 8px;font-size:13.5px;opacity:.8">Your weakest domain'+(r.fdPct==null?' (Process carries the most weight until you have results)':'')+'. Your plan sends 10 questions here every day.'+(src.pctLabel&&src.pctLabel[r.fd]?' Based on your official score report until you answer more questions here.':'')+'</p>';
   x+=r.focus.length?r.focus.map(function(f){return '<div class="pg-f"><b class="p" style="background:'+bandCol(f.p)+'">'+f.p+'%</b><div><h4>'+esc(src.taskName(f.d,f.n))+'</h4><p>'+esc(src.domainLabel(f.d))+' · '+f.c+' of '+f.t+' right</p></div><button class="pg-b ghost" data-pg="drill" data-pgd="'+f.d+'" data-pgn="'+f.n+'">Drill 10</button></div>';}).join(''):'<p style="font-size:13.5px;opacity:.8">Answer a few more questions and your three weakest ECO tasks will show here, each with a one-click drill.</p>';
   x+='<div class="pg-sum" style="margin-top:8px">'+DOMS.map(function(d){var p=src.domainPct&&src.domainPct[d]!=null?src.domainPct[d]:r.dacc[d];return '<span style="font-size:12.5px"><b style="font-size:15px;color:'+bandCol(p)+'">'+(src.pctLabel&&src.pctLabel[d]?esc(src.pctLabel[d]):p==null?'—':p+'%')+'</b> '+esc(src.domainLabel(d))+'</span>';}).join('')+'</div></div>';
-  /* badges */
-  var got=r.badges.filter(function(b){return b.earned;}).length,next=r.badges.filter(function(b){return !b.earned;}).sort(function(a,b){return b.cur/b.of-a.cur/a.of;}).slice(0,1)[0];
-  var groups=['all','Plan','Practice','Mastery','Exams'];
-  x+='<div class="pg-c pg-badges"><span class="pg-k">Badges</span><div class="pg-sum"><span><b>'+got+'</b> of '+r.badges.length+' earned</span>'+(next?'<span style="font-size:13.5px;opacity:.85">Next up: '+next.b.i+' <b style="font-size:14px">'+esc(next.b.n)+'</b> — '+esc(next.b.d)+' ('+next.cur+' / '+next.of+')</span>':'<span>Every badge earned.</span>')+'</div>';
-  x+='<div class="pg-tabs">'+groups.map(function(g){return '<button data-pgf="'+g+'" class="'+(filt===g?'on':'')+'">'+(g==='all'?'All':g)+'</button>';}).join('')+'</div>';
-  x+='<div class="pg-bg">'+r.badges.filter(function(b){return filt==='all'||b.b.g===filt||(filt==='Mastery'&&b.b.g==='Bonus');}).sort(function(a,b){return (b.earned?1:0)-(a.earned?1:0);}).map(function(b){var isNew=b.earned&&Date.now()-b.at<2*864e5;return '<div class="pg-bd '+(b.earned?'got':'lock')+'" title="'+esc(b.b.d)+'">'+(isNew?'<em>NEW</em>':'')+'<div class="ic">'+b.b.i+'</div><b>'+esc(b.b.n)+'</b><span>'+esc(b.b.d)+'</span>'+(b.earned?'<span style="margin-top:4px;opacity:.6">Earned '+new Date(b.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</span>':(b.of>1?'<div class="pg-bar"><i style="width:'+Math.round(b.cur/b.of*100)+'%"></i></div><span style="margin-top:3px">'+b.cur.toLocaleString()+' / '+b.of.toLocaleString()+'</span>':''))+'</div>';}).join('')+'</div></div>';
+  }
+  /* badges: only the ones you have earned */
+  var earned=r.badges.filter(function(b){return b.earned;}).sort(function(a,b){return b.at-a.at;});
+  if(opt.mode==='full')x+=libraryHtml(r);
+  else if(earned.length)x+='<div class="pg-c pg-badges"><span class="pg-k">Your badges</span><div class="pg-sum"><span><b>'+earned.length+'</b> earned</span>'+(h.library?'<button class="pg-b ghost" data-pg="library">See every badge in Progression</button>':'')+'</div><div class="pg-bg">'+earned.map(badgeHtml).join('')+'</div></div>';
   x+='</div>';
   el.innerHTML=x;
   el.querySelectorAll('[data-pg]').forEach(function(b){b.addEventListener('click',function(){var a=b.getAttribute('data-pg'),d=b.getAttribute('data-pgd'),n=+b.getAttribute('data-pgn');
-   if(a==='drill'&&h.drill)h.drill(d,n);else if(a==='domain'&&h.domain)h.domain(d);else if(a==='cases'&&h.cases)h.cases();else if(a==='plan'&&h.plan)h.plan();else if(h.practice)h.practice();});});
-  el.querySelectorAll('[data-pgf]').forEach(function(b){b.addEventListener('click',function(){filt=b.getAttribute('data-pgf');render(el,src,h);});});
-  var gs=el.querySelector('[data-pggoal]');if(gs)gs.addEventListener('change',function(){var st=src.load()||{};st.goal=+gs.value;src.save(st);render(el,src,h);});
+   if(a==='drill'&&h.drill)h.drill(d,n);else if(a==='domain'&&h.domain)h.domain(d);else if(a==='cases'&&h.cases)h.cases();else if(a==='plan'&&h.plan)h.plan();else if(a==='library'&&h.library)h.library();else if(h.practice)h.practice();});});
+  el.querySelectorAll('[data-pgf]').forEach(function(b){b.addEventListener('click',function(){filt=b.getAttribute('data-pgf');render(el,src,h,opt);});});
+  var gs=el.querySelector('[data-pggoal]');if(gs)gs.addEventListener('change',function(){var st=src.load()||{};st.goal=+gs.value;src.save(st);render(el,src,h,opt);});
   if(r.fresh.length){var t=document.createElement('div');t.className='pg-toast';t.innerHTML=r.fresh.length===1?r.fresh[0].i+' <b>New badge:</b> '+esc(r.fresh[0].n):'🏅 <b>'+r.fresh.length+' new badges</b> — '+r.fresh.slice(0,3).map(function(b){return b.i+' '+esc(b.n);}).join(', ')+(r.fresh.length>3?'…':'');document.body.appendChild(t);setTimeout(function(){t.classList.add('out');},3800);setTimeout(function(){t.remove();},4400);}
   return r;
  }

@@ -83,10 +83,10 @@ function reportHtml(att){
  return h;
 }
 /* ---------------- shell ---------------- */
-var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',calc:'Calculator',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
+var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',calc:'Calculator',progress:'Progression',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
 var current='dashboard';
 function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(tab);window.scrollTo(0,0);}
-function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,calc:rCalc,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
+function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,calc:rCalc,progress:rProgress,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
 function daysLeft(){if(!S.profile.examDate)return null;var d=Math.ceil((new Date(S.profile.examDate+'T09:00:00')-new Date())/864e5);return d;}
 function updChrome(){var d=daysLeft();$('#topDays').textContent=d==null?'—':Math.max(0,d);$('#sideDays').textContent=d==null?'—':Math.max(0,d);$('#topSub').textContent=S.profile.examDate?'Exam on '+fmtDate(S.profile.examDate+'T09:00:00'):'Set your exam date in Settings';}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on');},2600);}
@@ -722,6 +722,7 @@ var TAB_GUIDE=[
  {tab:'method',icon:'bulb',t:'PMP Mindset',d:'Mindset themes, the Decision Hierarchy, rules, the drill, signal words, flows, traps and formulas.'},
  {tab:'exams',icon:'clock',t:'Exams',d:'Diagnostic and timed mocks scored like PMI, plus scores you import from anywhere.'},
  {tab:'practice',icon:'check',t:'Practice',d:'Rounds by domain, type or task with coaching on every miss.'},
+ {tab:'progress',icon:'target',t:'Progression',d:'Your badge library, streaks and how close you are to the next badge.'},
  {tab:'calc',icon:'check',t:'Calculator',d:'Every PMP formula with live results, quiz mode and a floating window.'},
  {tab:'flashcards',icon:'cards',t:'Flashcards',d:'Five decks to flip through, from formulas to the Decision Hierarchy.'},
  {tab:'library',icon:'book',t:'My Library',d:'Your own guides and course files, stored on this device.'},
@@ -787,6 +788,7 @@ var ACTIONS=[
  ['Install the app','install home screen offline pwa desktop',function(){go('settings');}],
  ['Set my exam date','exam date countdown profile',function(){go('settings');}],
  ['Switch to dark mode','theme dark light',function(){go('settings');}],
+ ['See my badges and streaks','progression badges streak achievements rewards',function(){go('progress');}],
  ['Open the formula calculator','calculator formula evm cpi spi eac pert float npv emv communication channels',function(){go('calc');}],
  ['Pop out the calculator','floating calculator window formula',function(){if(typeof PMCalc!=='undefined')PMCalc.float();}],
  ['Add questions','add new question bank import upload paste csv scenario ai generate',function(){openAddQuestions();}],
@@ -1157,19 +1159,26 @@ function rCalc(){var p=$('#p-calc');p.innerHTML='<div class="card intro"><span c
 /* ---- progress: today's plan, streaks, badges, focus areas (shared, js/progress.js) ---- */
 function renderProgress(){
  var el=$('#pgDash');if(!el||typeof Progress==='undefined')return;
+ Progress.render(el,progSrc(),progHandlers());
+}
+function rProgress(){$('#p-progress').innerHTML='<div class="card intro"><span class="eyebrow">Progression</span><h2>Your badges and streaks</h2><p>Every badge you can earn, what it takes and how close you are. Earned badges also show on your dashboard.</p></div><div id="pgLib"></div>';if(typeof Progress!=='undefined')Progress.render($('#pgLib'),progSrc(),progHandlers(),{mode:'full'});}
+function progSrc(){
  var co=contentOverrides,st=stats();
- Progress.render(el,{
+ return {
   log:S.log.map(function(e){return {t:Date.parse(e.at)||0,d:e.d,n:e.t,ok:e.ok,df:e.df||1,cs:!!e.cs};}),
   exams:S.attempts.map(function(a){return {t:Date.parse(a.date),kind:a.kind,n:a.items.length,pct:score(a.items).pct};}).concat((S.imports||[]).map(function(im){return {t:Date.parse(im.date),kind:'import',n:0,pct:impOverall(im)||0};})),
   authored:((co.__questions&&co.__questions.added)||[]).length+(co.__scenarios||[]).length,
   domainPct:st.dom,taskName:function(d,n){return 'Task '+n+' — '+((ECO_TASKS[d]||[])[n-1]||'');},domainLabel:function(d){return DOMAINS[d]?DOMAINS[d].label:d;},
   load:function(){return S.prog||{};},save:function(o){S.prog=o;save();}
- },{
+ };
+}
+function progHandlers(){
+ return {library:function(){go('progress');},
   drill:function(d,n){startPractice(d+':'+n);},
   domain:function(d){var pool=QUESTIONS.filter(function(q){return q.domain===d&&!q.caseId;});startRun('practice','Focus: '+DOMAINS[d].label,pickWeighted(pool,10,userLevel().mix).map(prep),null,true,pool);},
   cases:function(){startCasePractice(1);},
   practice:function(){var pool=QUESTIONS.filter(function(q){return !q.caseId;});startRun('practice','Daily practice',pickWeighted(pool,(S.prog&&S.prog.goal)||20,userLevel().mix).map(prep),null,true,pool);}
- });
+ };
 }
 /* ---- Add questions (shared tool in js/qadd.js) ---- */
 function openAddQuestions(tab){
