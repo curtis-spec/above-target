@@ -109,6 +109,7 @@ function rDash(){
  var hasData=st.n>0||(S.imports||[]).length>0;
  var h='<div class="hero"><div class="hcopy"><span class="eyebrow light">'+(name?'Welcome back, '+esc(name):'Welcome')+'</span><h1>'+(d==null?'Set the date.<br>Start the climb.':d<=0?'Exam day.<br>Trust the hierarchy.':d+' days.<br>One step at a time.')+'</h1><p>'+(hasData?'Your readiness blends every question you answer here with the scores you import. Keep the weakest domain in front of you.':'Start with the 30-question diagnostic. It sets your baseline by domain and shows exactly what to study first.')+'</p><div class="hbtns"><button class="btn primary" data-start="'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'mock60':'diagnostic')+'">'+(S.attempts.some(function(a){return a.kind==='diagnostic';})?'Take a 60-question mock':'Start the diagnostic')+'</button><button class="btn light" data-go="method">Open PMP Mindset</button></div></div>';
  h+='<div class="hring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rt0"/>'+(st.overall==null?'':'<circle cx="60" cy="60" r="52" class="rt1" style="stroke-dasharray:'+st.overall*3.27+' 400"/>')+'</svg><div><b>'+(st.overall==null?'—':st.overall+'%')+'</b><span>'+(st.overall==null?'readiness after<br>all 3 domains':bandOf(st.overall))+'</span></div></div></div>';
+ h+='<div id="pgDash"></div>';
  h+='<div class="strip">'+[[st.n,'questions answered'],[st.acc==null?'—':st.acc+'%','overall accuracy'],[st.exams,'exams taken'],[d==null?'—':Math.max(0,d),'days to exam']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>';
  var tick=Object.keys(PATTERN_COACH).map(function(k){return PATTERN_COACH[k].rule;}).filter(function(v,i,a){return a.indexOf(v)===i;});
  h+='<div class="ticker" aria-label="Rules to remember"><div>'+tick.concat(tick).map(function(t){return '<span>'+esc(t)+'</span>';}).join('<i>✦</i>')+'</div></div>';
@@ -125,6 +126,7 @@ function rDash(){
  var reps=S.attempts.map(function(a){return {d:a.date,a:a};}).concat((S.imports||[]).map(function(im){return {d:im.date+'T12:00:00',im:im};})).sort(function(x,y){return String(y.d).localeCompare(String(x.d));}).slice(0,8);
  h+='<div class="card" data-tour="reports"><span class="eyebrow">Score reports</span>'+(reps.length?'<div class="reps">'+reps.map(function(r){if(r.im){var im=r.im,ov=impOverall(im),b=impBand(im);var big=im.kind==='official'&&im.result?(im.result==='pass'?'PASS':'FAIL'):(ov==null?'—':ov+'%');return '<button class="rep" data-impreport="'+im.id+'"><b style="background:'+(im.kind==='official'&&im.result?(im.result==='pass'?BAND_COLORS['Above Target']:BAND_COLORS['Needs Improvement']):(b?BAND_COLORS[b]:'#8a8aa0'))+'">'+big+'</b><span>'+esc(im.source)+'<small>'+fmtDate(r.d)+' · '+impKindLabel(im.kind)+'</small></span></button>';}var a=r.a,sc=score(a.items);return '<button class="rep" data-report="'+a.id+'"><b style="background:'+BAND_COLORS[sc.band]+'">'+sc.pct+'%</b><span>'+esc(a.title)+'<small>'+fmtDate(a.date)+' · '+sc.t+' questions</small></span></button>';}).join('')+'</div>':'<p class="dim">Every exam and scored practice round produces a report in the same format as PMI’s, by domain and task. You can also add scores from other sites and your official result.</p>')+'<button class="btn sm" data-impopen style="margin-top:12px">+ Add a score from elsewhere</button></div>';
  $('#p-dashboard').innerHTML=h;
+ renderProgress();
 }
 function trendSvg(){
  var pts=S.attempts.filter(function(a){return a.items.length>=10;}).map(function(a){return {d:a.date,v:score(a.items).pct};}).concat((S.imports||[]).map(function(im){return {d:im.date+'T12:00:00',v:impOverall(im)};}).filter(function(x){return x.v!=null;})).sort(function(a,b){return String(a.d).localeCompare(String(b.d));}).slice(-12).map(function(x){return x.v;});
@@ -1002,7 +1004,7 @@ function recordAttempt(kind,title,qs,answers){
  var items=qs.map(function(q,i){var it={qid:q.base||q.id,domain:q.domain,task:q.task,taskNo:taskNo(q),type:q.type,prompt:q.prompt,correct:q.correct,chosen:answers[i]==null?null:answers[i],explain:q.explain,patterns:q.patterns,mnemonic:q.mnemonic};KEEP.forEach(function(k){if(q[k]!=null)it[k]=q[k];});return it;});
  var att={id:uid(),kind:kind,title:title,date:new Date().toISOString(),items:items,level:run?run.level:null};
  S.attempts.push(att);if(S.attempts.length>60)S.attempts.shift();
- S.seen=S.seen||{};items.forEach(function(it){S.seen[it.qid]=Date.now();S.log.push({d:it.domain,t:it.taskNo,ok:isCorrect(it,it.chosen),p:it.patterns,df:it.difficulty||1,at:att.date});});
+ S.seen=S.seen||{};items.forEach(function(it){S.seen[it.qid]=Date.now();S.log.push({d:it.domain,t:it.taskNo,ok:isCorrect(it,it.chosen),p:it.patterns,df:it.difficulty||1,cs:it.caseTitle?1:0,at:att.date});});
  if(S.log.length>3000)S.log=S.log.slice(-3000);
  save();return att;
 }
@@ -1100,7 +1102,7 @@ document.addEventListener('click',function(e){
   if('flag' in ds){run.flag[run.i]=!run.flag[run.i];drawRun();return;}
   if(ds.jump!=null){run.i=+ds.jump;drawRun();return;}
   if('submit' in ds){submitRun();return;}
-  if('quit' in ds){if(confirm('Quit without scoring?')){clearInterval(run.timer);run=null;render(current);}return;}
+  if('quit' in ds){var r0=run,ix=r0.instant?r0.ans.map(function(a,i){return a==null?-1:i;}).filter(function(i){return i>=0;}):[];if(confirm(ix.length?'Leave this round? The '+ix.length+' question'+(ix.length>1?'s':'')+' you answered still count toward today’s plan.':'Quit without scoring?')){clearInterval(r0.timer);if(ix.length)recordAttempt(r0.kind,r0.title,ix.map(function(i){return r0.qs[i];}),ix.map(function(i){return r0.ans[i];}));run=null;render(current);}return;}
  }
  if('practice' in ds){pf.domain=$('#pfD').value;pf.type=$('#pfT').value;pf.n=+$('#pfN').value;startPractice();return;}
  if(ds.task){startPractice(ds.task);return;}
@@ -1148,6 +1150,23 @@ load();applyTheme();updChrome();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+/* ---- progress: today's plan, streaks, badges, focus areas (shared, js/progress.js) ---- */
+function renderProgress(){
+ var el=$('#pgDash');if(!el||typeof Progress==='undefined')return;
+ var co=contentOverrides,st=stats();
+ Progress.render(el,{
+  log:S.log.map(function(e){return {t:Date.parse(e.at)||0,d:e.d,n:e.t,ok:e.ok,df:e.df||1,cs:!!e.cs};}),
+  exams:S.attempts.map(function(a){return {t:Date.parse(a.date),kind:a.kind,n:a.items.length,pct:score(a.items).pct};}).concat((S.imports||[]).map(function(im){return {t:Date.parse(im.date),kind:'import',n:0,pct:impOverall(im)||0};})),
+  authored:((co.__questions&&co.__questions.added)||[]).length+(co.__scenarios||[]).length,
+  domainPct:st.dom,taskName:function(d,n){return 'Task '+n+' — '+((ECO_TASKS[d]||[])[n-1]||'');},domainLabel:function(d){return DOMAINS[d]?DOMAINS[d].label:d;},
+  load:function(){return S.prog||{};},save:function(o){S.prog=o;save();}
+ },{
+  drill:function(d,n){startPractice(d+':'+n);},
+  domain:function(d){var pool=QUESTIONS.filter(function(q){return q.domain===d&&!q.caseId;});startRun('practice','Focus: '+DOMAINS[d].label,pickWeighted(pool,10,userLevel().mix).map(prep),null,true,pool);},
+  cases:function(){startCasePractice(1);},
+  practice:function(){var pool=QUESTIONS.filter(function(q){return !q.caseId;});startRun('practice','Daily practice',pickWeighted(pool,(S.prog&&S.prog.goal)||20,userLevel().mix).map(prep),null,true,pool);}
+ });
+}
 /* ---- Add questions (shared tool in js/qadd.js) ---- */
 function openAddQuestions(tab){
  if(typeof QAdd==='undefined'){toast('The add-questions tool did not load.');return;}
