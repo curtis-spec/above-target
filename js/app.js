@@ -208,6 +208,7 @@ function clock(s){s=Math.max(0,s);var h=Math.floor(s/3600),m=Math.floor(s%3600/6
 function submitRun(){
  var r=run;if(!r||r.done)return;
  var un=r.ans.filter(function(a){return a==null;}).length;
+ if(r.quiet){var ix=r.ans.map(function(a,i){return answered(r.qs[i],a)?i:-1;}).filter(function(i){return i>=0;});if(!ix.length){toast('Answer at least one question first.');return;}r.done=true;clearInterval(r.timer);var at=recordAttempt(r.kind,r.title,ix.map(function(i){return r.qs[i];}),ix.map(function(i){return r.ans[i];}));run=null;render(current);showReport(at.id);return;}
  if(un&&!(r.secs&&r.left<=0)&&!confirm(un+' unanswered. Submit anyway?'))return;
  r.done=true;clearInterval(r.timer);
  var att=recordAttempt(r.kind,r.title,r.qs,r.ans);
@@ -916,7 +917,7 @@ function startExam(kind){
 }
 function startRun(kind,title,qs,secs,instant,pool){
  var from=current;
- run={from:from,kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{},pool:pool||null,streak:0,level:userLevel().n};
+ run={from:from,quiet:kind==='practice',kind:kind,title:title,qs:qs,ans:qs.map(function(){return null;}),flag:{},i:0,secs:secs,left:secs,instant:instant,done:false,shown:{},pool:pool||null,streak:0,level:userLevel().n};
  go(instant?'practice':'exams');
  if(secs){clearInterval(run.timer);run.timer=setInterval(function(){if(!run||run.done)return;run.left--;var t=$('#clock');if(t)t.textContent=clock(run.left);if(run.left<=0){toast('Time’s up — submitting.');submitRun();}},1000);}
 }
@@ -1035,14 +1036,16 @@ function drawRun(){
  var h='<div class="runbar"><div><span class="eyebrow">'+esc(r.title)+'</span><b>Question '+(r.i+1)+' of '+r.qs.length+'</b></div>'+(r.secs?'<div class="clock" id="clock">'+clock(r.left)+'</div>':'')+'<button class="btn sm ghost" data-quit>Quit</button></div>';
  h+='<div class="prog"><i style="width:'+(done/r.qs.length*100)+'%"></i></div>';
  h+='<div class="card qcard"><div class="qmeta"><span class="chip">'+esc(DOMAINS[q.domain].label)+'</span>'+(f!=='single'?'<span class="chip red">'+FORMAT_LABELS[f]+'</span>':'')+(r.instant?'<span class="chip ghost">Level '+(q.difficulty||1)+'</span>':'')+'</div>'+qBody(q,a,show);
- if(r.instant&&!show&&f!=='single'&&f!=='graphic'&&f!=='hotspot')h+='<button class="btn primary" data-check '+(answered(q,a)?'':'disabled')+'>Check answer</button>';
+ if(r.instant&&!r.quiet&&!show&&f!=='single'&&f!=='graphic'&&f!=='hotspot')h+='<button class="btn primary" data-check '+(answered(q,a)?'':'disabled')+'>Check answer</button>';
  if(show){h+=isCorrect(q,a)?'<div class="good"><b>Correct.</b> '+esc(q.explain)+(q.mnemonic?'<br><small>'+esc(q.mnemonic)+'</small>':'')+'</div>':coachHtml(q,a);}
  h+='</div>';
  h+='<div class="runnav"><button class="btn" data-prev '+(r.i===0?'disabled':'')+'>← Back</button>'+(r.instant?'':'<button class="btn ghost" data-flag>'+(r.flag[r.i]?'★ Flagged':'☆ Flag')+'</button>')+(r.i<r.qs.length-1?'<button class="btn primary" data-next>Next →</button>':'')+'<button class="btn '+(r.i===r.qs.length-1?'primary':'')+'" data-submit>'+(r.instant?'Score this round':'Submit exam')+'</button></div>';
  if(!r.instant)h+='<div class="dots">'+r.qs.map(function(qq,i){return '<button class="dot'+(answered(qq,r.ans[i])?' a':'')+(r.flag[i]?' f':'')+(i===r.i?' c':'')+'" data-jump="'+i+'">'+(i+1)+'</button>';}).join('')+'</div>';
  panel.innerHTML=h;wireRun();
 }
-function setAns(v,reveal){var r=run;r.ans[r.i]=v;if(reveal&&r.instant){r.shown[r.i]=true;adaptNext(isCorrect(r.qs[r.i],v));}drawRun();}
+/* practice rounds: no coaching until the round is scored; difficulty still adapts quietly */
+function prAdapt(){var r=run;if(!r||!r.quiet)return;r.ad=r.ad||{};var q=r.qs[r.i];if(!r.ad[r.i]&&answered(q,r.ans[r.i])){r.ad[r.i]=1;adaptNext(isCorrect(q,r.ans[r.i]));}}
+function setAns(v,reveal){var r=run;r.ans[r.i]=v;if(r.quiet){prAdapt();drawRun();return;}if(reveal&&r.instant){r.shown[r.i]=true;adaptNext(isCorrect(r.qs[r.i],v));}drawRun();}
 function wireRun(){
  var r=run,q=r.qs[r.i];if(r.instant&&r.shown[r.i])return;
  $$('[data-dd]').forEach(function(s){s.onchange=function(){var a=(r.ans[r.i]||q.blanks.map(function(){return null;})).slice();a[+s.dataset.dd]=s.value===''?null:+s.value;r.ans[r.i]=a;drawRun();};});
@@ -1065,12 +1068,12 @@ pf.format='all';pf.diff='adaptive';
 function rPractice(){
  if(run&&!run.done&&run.instant){drawRun();return;}
  var L=userLevel();
- var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice with instant coaching</h2><p class="dim">Questions are picked at random, favoring ones you haven’t seen lately. On Adaptive, they get harder after two right in a row and easier after two misses. Your level right now: <b>Level '+L.n+' · '+L.name+'</b>.</p><div class="filters">';
+ var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice rounds</h2><p class="dim">Answer every question like you would on the exam, then score the round: the report coaches you only on the ones you missed. Questions are picked at random, favoring ones you haven’t seen lately. On Adaptive, they get harder after two right in a row and easier after two misses. Your level right now: <b>Level '+L.n+' · '+L.name+'</b>.</p><div class="filters">';
  h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
  h+='<label>Type<select id="pfT">'+[['all','All types'],['situational','Situational'],['knowledge','Knowledge'],['formula','Formulas']].map(function(o){return '<option value="'+o[0]+'"'+(pf.type===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
  h+='<label>Format<select id="pfF"><option value="all">All PMI formats</option>'+Object.keys(FORMAT_LABELS).map(function(k){return '<option value="'+k+'"'+(pf.format===k?' selected':'')+'>'+FORMAT_LABELS[k]+'</option>';}).join('')+'<option value="case"'+(pf.format==='case'?' selected':'')+'>Case studies (linked sets)</option></select></label>';
  h+='<label>Difficulty<select id="pfX">'+[['adaptive','Adaptive (recommended)'],['1','Foundation'],['2','Exam level'],['3','Hard: hierarchy and signal words']].map(function(o){return '<option value="'+o[0]+'"'+(pf.diff===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
- h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
+ h+='<label>Questions<select id="pfN">'+[10,20,30,50,75,100,150,180,200,230].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
  h+='<button class="btn primary" data-practice>Start round</button></div><div class="pquick"><span>Quick start</span><button class="btn" data-quick="mixed">Mixed round (20)</button><button class="btn" data-quick="cases">Case study set</button><button class="btn" data-addq>+ Add questions</button></div><p class="fine">'+QUESTIONS.length.toLocaleString()+' questions in the bank, including '+caseGroups(QUESTIONS).length+' case studies.</p></div>';
  h+='<div class="card"><span class="eyebrow">By ECO task</span><div class="taskpick">'+Object.keys(ECO_TASKS).map(function(d){return '<div><h4>'+esc(DOMAINS[d].label)+'</h4>'+ECO_TASKS[d].map(function(t,i){var n=QUESTIONS.filter(function(q){return q.domain===d&&taskNo(q)===i+1;}).length;return n?'<button class="tp" data-task="'+d+':'+(i+1)+'"><span>'+(i+1)+'. '+esc(t)+'</span><small>'+n+'</small></button>':'';}).join('')+'</div>';}).join('')+'</div></div>';
  $('#p-practice').innerHTML=h;
@@ -1103,7 +1106,7 @@ document.addEventListener('click',function(e){
  if('print' in ds){window.print();return;}
  if(engineClick(t,ds))return;
  if(run&&!run.done){
-  if('next' in ds){run.i=Math.min(run.qs.length-1,run.i+1);drawRun();window.scrollTo(0,0);return;}
+  if('next' in ds){prAdapt();run.i=Math.min(run.qs.length-1,run.i+1);drawRun();window.scrollTo(0,0);return;}
   if('prev' in ds){run.i=Math.max(0,run.i-1);drawRun();return;}
   if('flag' in ds){run.flag[run.i]=!run.flag[run.i];drawRun();return;}
   if(ds.jump!=null){run.i=+ds.jump;drawRun();return;}
