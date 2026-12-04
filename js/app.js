@@ -1155,7 +1155,7 @@ load();applyTheme();updChrome();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
-function rCalc(){var p=$('#p-calc');p.innerHTML='<div class="card intro"><span class="eyebrow">Formula calculator</span><h2>Every PMP formula, ready to practice</h2><p>Pick a formula, change the numbers and read what the result means. Press <b>Quiz me</b> to get fresh numbers with the answer hidden, or pop the calculator out as a floating window that stays open while you take a practice round.</p></div><div class="card" id="calcHost"></div>';if(typeof PMCalc!=='undefined')PMCalc.mount($('#calcHost'));}
+function rCalc(){var p=$('#p-calc');p.innerHTML='<div class="card intro"><span class="eyebrow">Formula calculator</span><h2>Calculator and formula helper</h2><p>A calculator that works like the basic one on the exam, next to every PMP formula. Press <b>Quiz me</b> for practice problems, click a result to send it to the calculator, or pop the calculator out so it floats over any page.</p></div><div class="card" id="calcHost"></div>';if(typeof PMCalc!=='undefined')PMCalc.mount($('#calcHost'));}
 /* ---- progress: today's plan, streaks, badges, focus areas (shared, js/progress.js) ---- */
 function renderProgress(){
  var el=$('#pgDash');if(!el||typeof Progress==='undefined')return;
