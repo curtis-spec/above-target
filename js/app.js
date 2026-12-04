@@ -83,10 +83,10 @@ function reportHtml(att){
  return h;
 }
 /* ---------------- shell ---------------- */
-var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
+var TITLES={dashboard:'Dashboard',method:'PMP Mindset',exams:'Exams',practice:'Practice',calc:'Calculator',flashcards:'Flashcards',library:'My Library',materials:'Get Materials',customize:'Customize',settings:'Settings'};
 var current='dashboard';
 function go(tab){if(!TITLES[tab])tab='dashboard';current=tab;$$('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab);});$$('.panel').forEach(function(p){p.classList.toggle('active',p.id==='p-'+tab);});$('#pageTitle').textContent=TITLES[tab];if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(tab);window.scrollTo(0,0);}
-function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
+function render(tab){({dashboard:rDash,method:rMethod,exams:rExams,practice:rPractice,calc:rCalc,flashcards:rFlash,library:rLibrary,materials:rMaterials,customize:rCustomize,settings:rSettings}[tab])();}
 function daysLeft(){if(!S.profile.examDate)return null;var d=Math.ceil((new Date(S.profile.examDate+'T09:00:00')-new Date())/864e5);return d;}
 function updChrome(){var d=daysLeft();$('#topDays').textContent=d==null?'—':Math.max(0,d);$('#sideDays').textContent=d==null?'—':Math.max(0,d);$('#topSub').textContent=S.profile.examDate?'Exam on '+fmtDate(S.profile.examDate+'T09:00:00'):'Set your exam date in Settings';}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on');},2600);}
@@ -722,6 +722,7 @@ var TAB_GUIDE=[
  {tab:'method',icon:'bulb',t:'PMP Mindset',d:'Mindset themes, the Decision Hierarchy, rules, the drill, signal words, flows, traps and formulas.'},
  {tab:'exams',icon:'clock',t:'Exams',d:'Diagnostic and timed mocks scored like PMI, plus scores you import from anywhere.'},
  {tab:'practice',icon:'check',t:'Practice',d:'Rounds by domain, type or task with coaching on every miss.'},
+ {tab:'calc',icon:'check',t:'Calculator',d:'Every PMP formula with live results, quiz mode and a floating window.'},
  {tab:'flashcards',icon:'cards',t:'Flashcards',d:'Five decks to flip through, from formulas to the Decision Hierarchy.'},
  {tab:'library',icon:'book',t:'My Library',d:'Your own guides and course files, stored on this device.'},
  {tab:'materials',icon:'cart',t:'Get Materials',d:'Where to get the official guides and approved training.'},
@@ -786,6 +787,8 @@ var ACTIONS=[
  ['Install the app','install home screen offline pwa desktop',function(){go('settings');}],
  ['Set my exam date','exam date countdown profile',function(){go('settings');}],
  ['Switch to dark mode','theme dark light',function(){go('settings');}],
+ ['Open the formula calculator','calculator formula evm cpi spi eac pert float npv emv communication channels',function(){go('calc');}],
+ ['Pop out the calculator','floating calculator window formula',function(){if(typeof PMCalc!=='undefined')PMCalc.float();}],
  ['Add questions','add new question bank import upload paste csv scenario ai generate',function(){openAddQuestions();}],
  ['Add my own question','new question custom edit bank',function(){edKey='QUESTIONS';edItem='__new';go('customize');}],
  ['Practice case studies','case study scenario linked questions',function(){startCasePractice(2);}],
@@ -1150,6 +1153,7 @@ load();applyTheme();updChrome();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+function rCalc(){var p=$('#p-calc');p.innerHTML='<div class="card intro"><span class="eyebrow">Formula calculator</span><h2>Every PMP formula, ready to practice</h2><p>Pick a formula, change the numbers and read what the result means. Press <b>Quiz me</b> to get fresh numbers with the answer hidden, or pop the calculator out as a floating window that stays open while you take a practice round.</p></div><div class="card" id="calcHost"></div>';if(typeof PMCalc!=='undefined')PMCalc.mount($('#calcHost'));}
 /* ---- progress: today's plan, streaks, badges, focus areas (shared, js/progress.js) ---- */
 function renderProgress(){
  var el=$('#pgDash');if(!el||typeof Progress==='undefined')return;
