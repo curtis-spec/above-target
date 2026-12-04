@@ -379,3 +379,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .lvl{display:flex;gap:18px;align-items:center}.lvlb{display:flex;gap:5px;align-items:flex-end;flex:none}.lvlb i{width:12px;border-radius:4px;background:var(--surface2);border:1px solid var(--border)}.lvlb i:nth-child(1){height:16px}.lvlb i:nth-child(2){height:26px}.lvlb i:nth-child(3){height:36px}.lvlb i:nth-child(4){height:46px}.lvlb i.on{background:var(--red);border-color:var(--red)}
 
 .mlist{list-style:none;padding:0;margin:4px 0 8px;font-size:14px}.mlist li{padding:3px 0}.mlist li.ok{color:var(--ok)}.mlist li.no{color:var(--red)}.mlist li.no .dim{color:var(--dim)}
+
+/* case studies and add-questions link */
+.casebox{background:var(--teal-soft,#dcf1f3);border-left:4px solid var(--teal,#0b98a5);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.casebox .eyebrow{display:block;margin-bottom:4px}.casebox b{display:block;margin-bottom:4px}.casebox p{margin:0;font-size:14.5px;line-height:1.55}
+.linkbtn{background:none;border:0;padding:0;color:var(--red,#c91521);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

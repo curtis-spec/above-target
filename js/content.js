@@ -258,6 +258,8 @@ var TOUR=[
  {tab:'dashboard',sel:'',icon:'target',t:'You’re ready to climb',d:'Start with the diagnostic, read the Decision Hierarchy, and add any scores you already have. The ? button brings this tour back any time.'}
 ];
 var HELP_FAQ=[
+ ['How many questions are there, and where do they come from?','Over 17,000. About 190 are written one by one. The rest come from 125 original scenarios: each is set in 15 agile, predictive and hybrid projects and asked at different moments (FIRST, NEXT, beyond your authority, after it is fixed) and in PMI’s formats (multiple choice, Choose TWO, ordering, EXCEPT), plus case studies and calculation items. They follow the July 2026 Exam Content Outline and PMI’s published item types. Real exam questions are confidential, so no prep bank can copy them.'],
+ ['How do I add my own questions?','Use “Add questions” on the Practice page, in Customize → Question bank, or from the search bar. You can type one question, paste or upload many (plain text, a CSV spreadsheet or JSON), build a scenario that turns into about 100 questions, or copy a ready-made prompt that turns your own notes into questions with an AI assistant.'],
  ['Where is my data stored?','Only on this device, in your browser. Nothing is sent to a server. Use Settings → Back up to copy it to a cloud folder or another device.'],
  ['How is my readiness calculated?','Your last 60 answers in each domain here, blended with your five most recent imported scores. Official PMI results count double. Domains are weighted 33 / 41 / 26 like the exam.'],
  ['How do score bands work?','Above Target, Target, Below Target and Needs Improvement, set at the cut-offs in Customize → Score band cut-offs. They are an estimate; PMI does not publish its passing standard.'],

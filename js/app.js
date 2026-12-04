@@ -34,6 +34,7 @@ function taskNo(q){var tasks=ECO_TASKS[q.domain]||[];var m=String(q.task||'').ma
 
 /* ---------------- coaching ---------------- */
 function rungOf(text){
+ if(window.BANK_RUNG&&BANK_RUNG[text]!==undefined)return BANK_RUNG[text];
  var s=String(text||'').toLowerCase();
  if(/\b(ignore|do nothing|take no (further )?action|wait (to see|until)|let (it|them|the team) (play|sort|handle|pass)|say nothing|leave it alone|push the ambiguity aside|proceed as planned)/.test(s))return -1;
  if(/escalat|notify the sponsor|inform the sponsor|to the sponsor|ask (the )?(sponsor|hr|pmo|management|leadership)|to (hr|legal|management|leadership)|management and (the )?legal|forward the recommendation/.test(s))return 3;
@@ -572,8 +573,8 @@ function showImportReport(id){var im=(S.imports||[]).filter(function(x){return x
 /* ================= Customize (edit everything) ================= */
 var edKey='QUESTIONS',edItem=null,edQ={search:'',domain:'all'};
 function saveOverrides(){try{localStorage.setItem(CONTENT_KEY,JSON.stringify(contentOverrides));}catch(e){toast('Couldn’t save your edits: storage is full.');}}
-function setContent(k,v){v=deepClean(v,k,null);contentOverrides[k]=v;window[k]=v;saveOverrides();}
-function resetContent(k){delete contentOverrides[k];window[k]=JSON.parse(JSON.stringify(CONTENT_ORIG[k]));saveOverrides();}
+function setContent(k,v){v=deepClean(v,k,null);contentOverrides[k]=v;window[k]=v;saveOverrides();if(k==='SCENARIOS'||k==='SCN_CONTEXTS'){rebuildBank();applyQuestionEdits();}}
+function resetContent(k){delete contentOverrides[k];window[k]=JSON.parse(JSON.stringify(CONTENT_ORIG[k]));saveOverrides();if(k==='SCENARIOS'||k==='SCN_CONTEXTS'){rebuildBank();applyQuestionEdits();}}
 function edMeta(){return EDITABLE.filter(function(e){return e.k===edKey;})[0];}
 function isMap(v){return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length&&Object.keys(v).every(function(k){return v[k]&&typeof v[k]==='object';});}
 function itemLabel(v,key){if(key!=null&&typeof key==='string')return key;if(typeof v==='string')return v;if(Array.isArray(v)){var s=v.filter(function(x){return typeof x==='string';})[0];return s||JSON.stringify(v).slice(0,60);}if(v&&typeof v==='object'){var keys=['t','n','w','g','s','title','name','label'];for(var i=0;i<keys.length;i++)if(typeof v[keys[i]]==='string')return v[keys[i]];var f=Object.keys(v).filter(function(k){return typeof v[k]==='string';})[0];return f?v[f]:'(item)';}return String(v);}
@@ -636,9 +637,9 @@ function qById(id){return QUESTIONS.filter(function(q){return q.id===id;})[0];}
 function qEdits(){var o=contentOverrides.__questions||(contentOverrides.__questions={edits:{},deleted:[],added:[]});o.edits=o.edits||{};o.deleted=o.deleted||[];o.added=o.added||[];return o;}
 function drawQEditor(){
  var list=QUESTIONS.filter(function(q){return (edQ.domain==='all'||q.domain===edQ.domain)&&(!edQ.search||(q.prompt+' '+q.task+' '+q.id).toLowerCase().indexOf(edQ.search.toLowerCase())>=0);});
- var h='<div class="card"><div class="edhead"><div><span class="eyebrow">Questions</span><h3>Question bank · '+QUESTIONS.length+' questions</h3></div>'+(contentOverrides.__questions?'<button class="btn sm ghost" data-edreset>Reset to original</button>':'')+'</div>';
+ var h='<div class="card"><div class="edhead"><div><span class="eyebrow">Questions</span><h3>Question bank · '+QUESTIONS.length.toLocaleString()+' questions</h3></div><button class="btn sm primary" data-addq>+ Add questions</button>'+(contentOverrides.__questions?'<button class="btn sm ghost" data-edreset>Reset to original</button>':'')+'</div>';
  h+='<div class="filters"><label>Search<input id="qSearch" value="'+esc(edQ.search)+'" placeholder="words in the question"></label><label>Domain<select id="qDom"><option value="all">All</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(edQ.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label><button class="btn primary" data-qnew>+ New question</button></div>';
- h+='<div class="edrows" style="margin-top:12px">'+list.slice(0,40).map(function(q){return '<div class="edrow"><span><small class="chip">'+esc(DOMAINS[q.domain].label)+'</small>'+(q.__gen?'<small class="chip ghost">auto-generated</small>':'')+esc(q.__gen?(q.mnemonic||q.id)+' (numbers change each time)':q.prompt).slice(0,120)+'</span><div><button class="btn sm" data-qedit="'+q.id+'">Edit</button><button class="btn sm ghost" data-qdel="'+q.id+'">✕</button></div></div>';}).join('')+(list.length>40?'<p class="fine">Showing 40 of '+list.length+'. Search to narrow it down.</p>':'')+'</div></div>';
+ h+='<div class="edrows" style="margin-top:12px">'+list.slice(0,40).map(function(q){return '<div class="edrow"><span><small class="chip">'+esc(DOMAINS[q.domain].label)+'</small>'+(q.__gen?'<small class="chip ghost">auto-generated</small>':q.__bank?'<small class="chip ghost">'+(q.caseId?'case study':'scenario '+esc(q.fam))+'</small>':q.user?'<small class="chip ghost">added by you</small>':'')+esc(q.__gen?(q.mnemonic||q.id)+' (numbers change each time)':q.prompt).slice(0,120)+'</span><div><button class="btn sm" data-qedit="'+q.id+'">Edit</button><button class="btn sm ghost" data-qdel="'+q.id+'">✕</button></div></div>';}).join('')+(list.length>40?'<p class="fine">Showing 40 of '+list.length+'. Search to narrow it down.</p>':'')+'</div></div>';
  if(edItem)h+=qFormHtml(edItem==='__new'?null:qById(edItem));
  $('#edMain').innerHTML=h;
  $('#qSearch').oninput=function(e){edQ.search=e.target.value;var pos=e.target.selectionStart;drawQEditor();var s=$('#qSearch');s.focus();s.setSelectionRange(pos,pos);};
@@ -783,7 +784,9 @@ var ACTIONS=[
  ['Install the app','install home screen offline pwa desktop',function(){go('settings');}],
  ['Set my exam date','exam date countdown profile',function(){go('settings');}],
  ['Switch to dark mode','theme dark light',function(){go('settings');}],
+ ['Add questions','add new question bank import upload paste csv scenario ai generate',function(){openAddQuestions();}],
  ['Add my own question','new question custom edit bank',function(){edKey='QUESTIONS';edItem='__new';go('customize');}],
+ ['Practice case studies','case study scenario linked questions',function(){startCasePractice(2);}],
  ['Edit app content','customize edit change rules flows settings',function(){go('customize');}],
  ['Take the guided tour','tour help walkthrough guide wizard',function(){startTour(0);}],
  ['Open the Help Center','help faq questions support',function(){openHelp();}],
@@ -808,7 +811,7 @@ function searchIndex(){
  GLOSSARY.forEach(function(x){var ex=acronymsIn(x[0]).map(function(y){return y.x;}).join(', ');r.push({g:'Formulas & terms',t:x[0]+(ex?' ('+ex+')':''),s:x[1],h:'formula term glossary '+x[0]+' '+ex+' '+x[1],run:mt('','glossary')});});
  Object.keys(ACRONYMS).forEach(function(k){if(!GLOSSARY.some(function(g){return g[0]===k;}))r.push({g:'Acronyms',t:k+' ('+ACRONYMS[k]+')',h:'acronym '+k+' '+ACRONYMS[k],run:function(){fdeck='terms';go('flashcards');}});});
  Object.keys(ECO_TASKS).forEach(function(d){ECO_TASKS[d].forEach(function(t,i){r.push({g:'Practice a task',t:DOMAINS[d].label+' Task '+(i+1)+': '+t,h:'eco task '+t+' '+DOMAINS[d].label,run:function(){go('practice');startPractice(d+':'+(i+1));}});});});
- QUESTIONS.forEach(function(q){if(q.__gen)return;var pt=promptText(q);r.push({g:'Questions',t:pt.slice(0,90)+(pt.length>90?'…':''),s:DOMAINS[q.domain].label+(q.format?' · '+FORMAT_LABELS[fmtOf(q)]:''),h:pt+' '+(q.choices||q.left||[]).join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
+ QUESTIONS.forEach(function(q){if(q.__gen||q.__bank)return;var pt=promptText(q);r.push({g:'Questions',t:pt.slice(0,90)+(pt.length>90?'…':''),s:DOMAINS[q.domain].label+(q.format?' · '+FORMAT_LABELS[fmtOf(q)]:''),h:pt+' '+(q.choices||q.left||[]).join(' '),run:function(){edKey='QUESTIONS';edItem=q.id;go('customize');}});});
  TOUR.forEach(function(x,i){r.push({g:'Help',t:x.t,s:x.d,h:'help how '+x.t+' '+x.d,run:function(){startTour(i);}});});
  HELP_FAQ.forEach(function(x){r.push({g:'Help',t:x[0],s:x[1],h:'faq help '+x[0]+' '+x[1],run:function(){openHelp();}});});
  return r;
@@ -867,19 +870,38 @@ function userLevel(){var st=stats(),p=st.overall;if(p==null){var a=st.acc;p=a==n
 function recency(id){var t=S.seen&&S.seen[id];if(!t)return 1;var days=(Date.now()-t)/864e5;return days<1?.12:days<3?.3:days<7?.55:.85;}
 /* weighted random pick without replacement: favors your level's difficulty mix and questions you haven't seen lately */
 function pickWeighted(pool,n,mix){
- return pool.map(function(q){var w=(mix[q.difficulty||1]||.1)*recency(q.base||q.id);return {q:q,k:Math.pow(Math.random(),1/Math.max(w,1e-4))};}).sort(function(a,b){return b.k-a.k;}).slice(0,n).map(function(x){return x.q;});
+ var ranked=pool.map(function(q){var w=(mix[q.difficulty||1]||.1)*recency(q.base||q.id);return {q:q,k:Math.pow(Math.random(),1/Math.max(w,1e-4))};}).sort(function(a,b){return b.k-a.k;});
+ /* one question per scenario family, so the same situation never appears twice in a set */
+ var fam={},out=[],rest=[];ranked.forEach(function(x){var f=x.q.fam||x.q.base||x.q.id;if(out.length<n&&!fam[f]){fam[f]=1;out.push(x.q);}else rest.push(x.q);});
+ for(var i=0;out.length<n&&i<rest.length;i++)out.push(rest[i]);
+ return out;
 }
 function buildExam(n,mix){
  mix=mix||userLevel().mix;var out=[];
  ['people','process','be'].forEach(function(d){
-  var want=Math.round(n*DOMAINS[d].weight/100),pool=QUESTIONS.filter(function(q){return q.domain===d;});
+  var want=Math.round(n*DOMAINS[d].weight/100),pool=QUESTIONS.filter(function(q){return q.domain===d&&!q.caseId;});
   var got=pickWeighted(pool,Math.min(want,pool.length),mix);
   while(got.length<want){var extra=pickWeighted(pool.filter(function(q){return q.__gen||q.variants;}).concat(pool),want-got.length,mix);got=got.concat(extra);}
   out=out.concat(got.slice(0,want).map(prep));
  });
  while(out.length>n)out.pop();
- return shuffle(out);
+ out=shuffle(out);
+ var sets=n>=150?2:n>=50?1:0;if(sets)out=withCaseSets(out,sets,mix);
+ return out;
 }
+/* case studies: a shared background with four linked questions, kept together in order */
+function caseGroups(pool){var g={};pool.forEach(function(q){if(q.caseId)(g[q.caseId]=g[q.caseId]||[]).push(q);});return Object.keys(g).map(function(k){return g[k].sort(function(a,b){return a.caseN-b.caseN;});});}
+function pickCases(groups,k){var seenT=function(gr){return gr.reduce(function(m,q){var t=S.seen&&S.seen[q.id];return Math.max(m,t||0);},0);};
+ return groups.map(function(gr){var t=seenT(gr),age=t?(Date.now()-t)/864e5:99;return {g:gr,k:Math.random()*(age<3?.2:1)};}).sort(function(a,b){return b.k-a.k;}).reduce(function(acc,x){if(acc.length>=k)return acc;var clash=x.g.some(function(q){return acc.some(function(g){return g.some(function(z){return z.fam===q.fam;});});});if(!clash)acc.push(x.g);return acc;},[]);}
+function withCaseSets(out,sets,mix){
+ var picked=pickCases(caseGroups(QUESTIONS),sets);if(!picked.length)return out;
+ picked.forEach(function(gr){
+  var gf={};gr.forEach(function(q){if(q.fam)gf[q.fam]=1;});
+  var drop=0;out=out.filter(function(q){if(!q.caseId&&q.fam&&gf[q.fam]){drop++;return false;}return true;});
+  gr.forEach(function(q){if(drop>0){drop--;return;}var i=-1;for(var j=out.length-1;j>=0;j--){if(out[j].domain===q.domain&&!out[j].caseId){i=j;break;}}if(i<0)for(var j2=out.length-1;j2>=0;j2--){if(!out[j2].caseId){i=j2;break;}}if(i>=0)out.splice(i,1);});
+  var at=Math.floor(Math.random()*(out.length+1));out.splice.apply(out,[at,0].concat(gr.map(prep)));});
+ return out;}
+function startCasePractice(k){var gs=pickCases(caseGroups(QUESTIONS),k||2);if(!gs.length){toast('No case studies found.');return;}startRun('practice','Case studies',[].concat.apply([],gs).map(prep),null,true,null);}
 function startExam(kind){
  if(kind==='weak'){var st=stats();var pats=st.weak.map(function(w){return w.k;});var pool=QUESTIONS.filter(function(q){return (q.patterns||[]).some(function(p){return pats.indexOf(p)>=0;});});startRun('practice','Pattern drill',pickWeighted(pool,15,userLevel().mix).map(prep),null,true,pool);return;}
  var e=EXAM_TYPES[kind];if(!e)return;var timed=$('#tm-'+kind)?$('#tm-'+kind).checked:true;
@@ -896,8 +918,8 @@ function adaptNext(ok){
  r.streak=ok?Math.max(1,r.streak+1):Math.min(-1,r.streak-1);
  var j=r.i+1;if(j>=r.qs.length||r.ans[j]!=null)return;
  var cur=r.qs[r.i].difficulty||1,target=r.streak>=2?Math.min(3,cur+1):r.streak<=-2?Math.max(1,cur-1):null;if(target==null)return;
- var used={};r.qs.forEach(function(q){used[q.base||q.id]=1;});
- var cand=r.pool.filter(function(q){return (q.difficulty||1)===target&&!used[q.id];});
+ var used={};r.qs.forEach(function(q){used[q.base||q.id]=1;if(q.fam)used['f:'+q.fam]=1;});
+ var cand=r.pool.filter(function(q){return (q.difficulty||1)===target&&!used[q.id]&&!(q.fam&&used['f:'+q.fam])&&!q.caseId;});
  if(cand.length){var mix={};mix[target]=1;r.qs[j]=prep(pickWeighted(cand,1,mix)[0]);r.adapted=(r.adapted||0)+1;}
 }
 /* ---- graphics for graphic-based and point-and-click questions (built from data, never from markup) ---- */
@@ -964,7 +986,9 @@ function coachHtml(q,chosen){
   h+='</div>';
  } else if(c&&c.flow&&FLOWS[c.flow]){h+='<div class="cb"><span class="l">Decision flow</span><button class="btn sm" data-flow="'+esc(c.flow)+'">Walk the “'+esc(FLOWS[c.flow].t)+'” flow</button></div>';}
  h+='<div class="cb"><span class="l">How not to miss it on test day</span><p>'+(c?'<b>Look for:</b> '+esc(c.look)+'<br><b>Rule:</b> '+esc(c.rule):'')+(q.mnemonic?'<br><b>Remember:</b> '+esc(q.mnemonic):'')+'</p></div>';
- if(c&&(c.pm||c.apg))h+='<div class="cb"><span class="l">Where to read more</span><ul>'+(c.pm?'<li><i>PMBOK® Guide, 8th ed.</i> — '+esc(c.pm)+'</li>':'')+(c.apg?'<li><i>Agile Practice Guide</i> — '+esc(c.apg)+'</li>':'')+'</ul><button class="btn sm ghost" data-go="library">Open My Library</button></div>';
+ var rpm=[],rapg=[];if(q.rk&&window.BANK_REFS){(q.rk.pm||[]).forEach(function(k){if(BANK_REFS.pm[k])rpm.push(BANK_REFS.pm[k]);});(q.rk.apg||[]).forEach(function(k){if(BANK_REFS.apg[k])rapg.push(BANK_REFS.apg[k]);});}
+ if(!rpm.length&&c&&c.pm)rpm.push(c.pm);if(!rapg.length&&c&&c.apg)rapg.push(c.apg);
+ if(rpm.length||rapg.length||q.ref)h+='<div class="cb"><span class="l">Where to read more</span><ul>'+rpm.map(function(x){return '<li><i>PMBOK® Guide, 8th ed.</i> — '+esc(x)+'</li>';}).join('')+rapg.map(function(x){return '<li><i>Agile Practice Guide</i> — '+esc(x)+'</li>';}).join('')+(q.ref?'<li>'+esc(q.ref)+'</li>':'')+'</ul><button class="btn sm ghost" data-go="library">Open My Library</button></div>';
  return h+'</div>';
 }
 function score(items){
@@ -974,7 +998,7 @@ function score(items){
  return {c:c,t:items.length,pct:pct,dom:dom,task:task,band:bandOf(pct)};
 }
 function recordAttempt(kind,title,qs,answers){
- var KEEP=['format','choices','left','right','blanks','pick','graphic','difficulty'];
+ var KEEP=['format','choices','left','right','blanks','pick','graphic','difficulty','rk','ref','caseTitle'];
  var items=qs.map(function(q,i){var it={qid:q.base||q.id,domain:q.domain,task:q.task,taskNo:taskNo(q),type:q.type,prompt:q.prompt,correct:q.correct,chosen:answers[i]==null?null:answers[i],explain:q.explain,patterns:q.patterns,mnemonic:q.mnemonic};KEEP.forEach(function(k){if(q[k]!=null)it[k]=q[k];});return it;});
  var att={id:uid(),kind:kind,title:title,date:new Date().toISOString(),items:items,level:run?run.level:null};
  S.attempts.push(att);if(S.attempts.length>60)S.attempts.shift();
@@ -985,6 +1009,7 @@ function recordAttempt(kind,title,qs,answers){
 /* ---- question view for every format ---- */
 function qBody(q,a,show){
  var f=fmtOf(q),h='';
+ if(q.caseText)h+='<div class="casebox"><span class="eyebrow">Case study · question '+q.caseN+' of '+q.caseOf+'</span><b>'+esc(q.caseTitle||'')+'</b><p>'+esc(q.caseText)+'</p></div>';
  if(q.graphic&&f!=='hotspot')h+='<div class="qgw">'+graphicSvg(q)+'</div>';
  if(f==='dropdown'){var parts=String(q.prompt).split(/\{(\d+)\}/);h+='<p class="qp">'+parts.map(function(p,i){if(i%2===0)return esc(p);var k=+p,b=q.blanks[k],v=a?a[k]:null;var cls=show?(v===b.c?' right':' wrong'):'';return '<select class="ddsel'+cls+'" data-dd="'+k+'"'+(show?' disabled':'')+'><option value="">Select…</option>'+b.o.map(function(o,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>'+(show&&v!==b.c?' <b class="okv">'+esc(b.o[b.c])+'</b>':'');}).join('')+'</p>';return h;}
  h+='<p class="qp">'+esc(q.prompt)+'</p>';
@@ -1035,16 +1060,17 @@ function rPractice(){
  var h='<div class="card"><span class="eyebrow">Build a round</span><h2>Practice with instant coaching</h2><p class="dim">Questions are picked at random, favoring ones you haven’t seen lately. On Adaptive, they get harder after two right in a row and easier after two misses. Your level right now: <b>Level '+L.n+' · '+L.name+'</b>.</p><div class="filters">';
  h+='<label>Domain<select id="pfD"><option value="all">All domains</option>'+Object.keys(DOMAINS).map(function(k){return '<option value="'+k+'"'+(pf.domain===k?' selected':'')+'>'+esc(DOMAINS[k].label)+'</option>';}).join('')+'</select></label>';
  h+='<label>Type<select id="pfT">'+[['all','All types'],['situational','Situational'],['knowledge','Knowledge'],['formula','Formulas']].map(function(o){return '<option value="'+o[0]+'"'+(pf.type===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
- h+='<label>Format<select id="pfF"><option value="all">All PMI formats</option>'+Object.keys(FORMAT_LABELS).map(function(k){return '<option value="'+k+'"'+(pf.format===k?' selected':'')+'>'+FORMAT_LABELS[k]+'</option>';}).join('')+'</select></label>';
+ h+='<label>Format<select id="pfF"><option value="all">All PMI formats</option>'+Object.keys(FORMAT_LABELS).map(function(k){return '<option value="'+k+'"'+(pf.format===k?' selected':'')+'>'+FORMAT_LABELS[k]+'</option>';}).join('')+'<option value="case"'+(pf.format==='case'?' selected':'')+'>Case studies (linked sets)</option></select></label>';
  h+='<label>Difficulty<select id="pfX">'+[['adaptive','Adaptive (recommended)'],['1','Foundation'],['2','Exam level'],['3','Hard: hierarchy and signal words']].map(function(o){return '<option value="'+o[0]+'"'+(pf.diff===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
  h+='<label>Questions<select id="pfN">'+[10,20,30].map(function(n){return '<option'+(pf.n===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>';
- h+='<button class="btn primary" data-practice>Start round</button></div></div>';
+ h+='<button class="btn primary" data-practice>Start round</button></div><p class="fine" style="margin-top:10px">'+QUESTIONS.length.toLocaleString()+' questions in the bank. <button class="linkbtn" data-addq>Add your own questions</button></p></div>';
  h+='<div class="card"><span class="eyebrow">By ECO task</span><div class="taskpick">'+Object.keys(ECO_TASKS).map(function(d){return '<div><h4>'+esc(DOMAINS[d].label)+'</h4>'+ECO_TASKS[d].map(function(t,i){var n=QUESTIONS.filter(function(q){return q.domain===d&&taskNo(q)===i+1;}).length;return n?'<button class="tp" data-task="'+d+':'+(i+1)+'"><span>'+(i+1)+'. '+esc(t)+'</span><small>'+n+'</small></button>':'';}).join('')+'</div>';}).join('')+'</div></div>';
  $('#p-practice').innerHTML=h;
 }
 function startPractice(task){
  var fx=$('#pfF'),xx=$('#pfX');if(fx)pf.format=fx.value;if(xx)pf.diff=xx.value;
- var pool=QUESTIONS.filter(function(q){if(task){var p=task.split(':');return q.domain===p[0]&&taskNo(q)===+p[1];}return (pf.domain==='all'||q.domain===pf.domain)&&(pf.type==='all'||q.type===pf.type)&&(pf.format==='all'||fmtOf(q)===pf.format);});
+ if(!task&&pf.format==='case'){var dsel=$('#pfD');if(dsel)pf.domain=dsel.value;startCasePractice(Math.max(1,Math.round(pf.n/4)));return;}
+ var pool=QUESTIONS.filter(function(q){if(task){var p=task.split(':');return q.domain===p[0]&&taskNo(q)===+p[1];}return !q.caseId&&(pf.domain==='all'||q.domain===pf.domain)&&(pf.type==='all'||q.type===pf.type)&&(pf.format==='all'||fmtOf(q)===pf.format);});
  if(!pool.length){toast('No questions match those filters.');return;}
  var adaptive=task||pf.diff==='adaptive',mix;
  if(adaptive)mix=userLevel().mix;else{mix={1:.02,2:.02,3:.02};mix[pf.diff]=1;}
@@ -1089,6 +1115,7 @@ document.addEventListener('click',function(e){
  if('saveprof' in ds){S.profile.name=$('#sName').value.trim();S.profile.examDate=$('#sDate').value;S.theme=$('#sTheme').value;save();applyTheme();updChrome();toast('Saved');return;}
  if('install' in ds&&installEvt){installEvt.prompt();installEvt.userChoice.then(function(){installEvt=null;rSettings();});return;}
  if(ds.export){exportBackup(ds.export==='full');return;}
+ if('addq' in ds){openAddQuestions();return;}
  if('reset' in ds){if(confirm('Erase all progress on this device? This can’t be undone.')){var th=S.theme;S=blank();S.theme=th;S.profile.onboarded=true;save();updChrome();render(current);toast('Progress erased');}return;}
  if('onb' in ds){S.profile.name=($('#oName').value||'').trim();S.profile.examDate=$('#oDate').value||'';S.profile.onboarded=true;save();closeModal();updChrome();render(current);if(ds.onb==='tour')startTour(0);return;}
 });
@@ -1121,5 +1148,18 @@ load();applyTheme();updChrome();
 go(location.hash.slice(1)||'dashboard');
 if(!S.profile.onboarded)onboard();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+/* ---- Add questions (shared tool in js/qadd.js) ---- */
+function openAddQuestions(tab){
+ if(typeof QAdd==='undefined'){toast('The add-questions tool did not load.');return;}
+ var co=contentOverrides;
+ QAdd.open({tasks:function(d){return ECO_TASKS[d]||[];},
+  saveQuestions:function(list){var o=qEdits();list.forEach(function(q){o.added.push(deepClean(q,null,null));});saveOverrides();applyQuestionEdits();},
+  saveScenario:function(core){(co.__scenarios=co.__scenarios||[]).push(deepClean(core,null,null));saveOverrides();rebuildBank();applyQuestionEdits();},
+  scenarioCount:function(core){try{return bankBuild({scenarios:[core],cases:false,calc:false,taskName:bankTaskName}).length;}catch(e){return 0;}},
+  counts:function(){return {total:QUESTIONS.length,user:(co.__questions&&co.__questions.added||[]).length,scenarios:(co.__scenarios||[]).length};},
+  listUser:function(){return (co.__scenarios||[]).map(function(c){return {id:'s:'+c.i,label:'Scenario · '+String(c.s).slice(0,110)};}).concat(((co.__questions&&co.__questions.added)||[]).map(function(q){return {id:'q:'+q.id,label:String(q.prompt).slice(0,120)};}));},
+  removeUser:function(id){if(id.indexOf('s:')===0){co.__scenarios=(co.__scenarios||[]).filter(function(c){return 's:'+c.i!==id;});rebuildBank();}else{var o=qEdits();o.added=o.added.filter(function(q){return 'q:'+q.id!==id;});}saveOverrides();applyQuestionEdits();},
+  onClose:function(){if(current==='practice'||current==='customize')go(current);}},tab);
+}
 window.__AT={S:function(){return S;},startExam:startExam,stats:stats,userLevel:userLevel,buildExam:buildExam};
 })();
