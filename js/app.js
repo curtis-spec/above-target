@@ -400,7 +400,7 @@ function readChart(canvas,labels){
   var top=Object.keys(votes).sort(function(a,b){return votes[b]-votes[a];})[0];if(top&&votes[top]>4)out.tasks[hd.k+':'+m[1]]=top;});
  return out;
 }
-function mergeChart(acc,ch,off){Object.keys(ch.domains).forEach(function(k){if(!acc.domains[k])acc.domains[k]=ch.domains[k];});Object.keys(ch.tasks).forEach(function(k){acc.tasks[k]=ch.tasks[k];});}
+function mergeChart(acc,ch,off){if(ch.band&&!acc.band)acc.band=ch.band;Object.keys(ch.domains).forEach(function(k){if(!acc.domains[k])acc.domains[k]=ch.domains[k];});Object.keys(ch.tasks).forEach(function(k){acc.tasks[k]=ch.tasks[k];});}
 function loadPdf(){
  if(window.pdfjsLib&&window.pdfjsWorker)return Promise.resolve();
  /* load the PDF engine and its worker code on the page itself, so it works even where background workers are blocked */
@@ -413,7 +413,7 @@ function pdfRead(file,onp){
   for(var i=1;i<=n;i++)(function(i){chain=chain.then(function(){return doc.getPage(i);}).then(function(pg){
    var base=pg.getViewport({scale:1}),sc=Math.min(4,Math.max(2,2400/base.width)),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
    return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise.then(function(){return pg.getTextContent();}).then(function(tc){
-    var txt=tc.items.map(function(it){return it.str;}).join(' ');
+    var txt='',lastY=null;tc.items.forEach(function(it){var y=Math.round(it.transform[5]);txt+=(lastY!==null&&Math.abs(y-lastY)>2?'\n':' ')+it.str;lastY=y;});
     var labels=[];tc.items.forEach(function(it){if(!it.str.trim())return;var p=vp.convertToViewportPoint(it.transform[4],it.transform[5]);var h=(it.height||10)*sc,w=(it.width||it.str.length*5)*sc;labels.push({t:it.str.trim(),x:p[0],y:p[1]-h,w:w,h:h});});
     /* a page that is only a picture (scan, phone "Save as PDF"): read it like a screenshot */
     var need=txt.replace(/\s+/g,'').length<40&&i<=4;
@@ -421,7 +421,7 @@ function pdfRead(file,onp){
    }).then(function(r){
     texts.push(r.txt);
     var labels=heads.concat(r.labels);
-    mergeChart(chart,readChart(cv,labels));
+    var rc=readChart(cv,labels),mb=window.SR&&SR.markedBand(cv,r.labels.slice());if(mb)rc.band=mb;mergeChart(chart,rc);
     var hs=labels.filter(function(l){return /^(people|process|business\s*environment)\s*:/i.test(l.t);});if(hs.length){var last=hs[hs.length-1];heads=[{t:last.t,x:0,y:-1,w:0,h:0}];}
     cv.width=cv.height=0;
    });});})(i);
@@ -440,7 +440,7 @@ function enlarge(src,w,h){var k=Math.min(4,Math.max(1,2400/Math.max(w,1))),cv=do
 function imageRead(file,onp){
  return createImageBitmap(file).then(function(bmp){
   var cv=enlarge(bmp,bmp.width,bmp.height);
-  return ocrCanvas(cv,onp).then(function(o){return {text:o.text,chart:readChart(cv,o.labels),how:'image'};});
+  return ocrCanvas(cv,onp).then(function(o){var rc=readChart(cv,o.labels),mb=window.SR&&SR.markedBand(cv,o.labels.slice());if(mb)rc.band=mb;return {text:o.text,chart:rc,how:'image'};});
  });
 }
 function fileRead(file,onp){
@@ -453,6 +453,10 @@ var BAND_RE=/(above\s+target|below\s+target|needs\s+improvement|target)/i;
 function normBand(s){s=String(s||'').toLowerCase().replace(/\s+/g,' ');return s==='above target'?'Above Target':s==='below target'?'Below Target':s==='needs improvement'?'Needs Improvement':s==='target'?'Target':'';}
 var DOM_RE={people:/\bpeople\b/gi,process:/\bprocess\b/gi,be:/business\s*environment|bus(?:iness)?\.?\s*env\.?/gi};
 function parseReport(raw,fname){
+ if(window.SR){var r=SR.parse(/<html|<body/i.test(String(raw||''))?SR.htmlToText(raw):raw,fname);r.notes='';return r;}
+ return parseReportOld(raw,fname);
+}
+function parseReportOld(raw,fname){
  var t=String(raw||'').replace(/\s+/g,' ');
  var d={source:'',kind:'mock',date:'',pct:'',correct:'',total:'',result:'',band:'',domains:{people:{},process:{},be:{}},notes:'',tasks:{}};
  var found=0;
@@ -500,7 +504,7 @@ function readImport(file){
  pendingFile=file;var st=$('#impStatus');st.innerHTML='<span class="spin"></span> Reading '+esc(file.name)+'… this can take up to a minute for a scanned page.';
  fileRead(file,function(p){st.innerHTML='<span class="spin"></span> Reading the page as an image… '+p+'%';}).then(function(res){
   var txt=res.text,d=parseReport(txt,file.name);d.text=String(txt||'').slice(0,4000);
-  var ch=res.chart||{domains:{},tasks:{}},nT=0;
+  var ch=res.chart||{domains:{},tasks:{}},nT=0;if(ch.band&&!d.band){d.band=ch.band;d.found++;}
   ['people','process','be'].forEach(function(k){if(ch.domains[k]&&!d.domains[k].band){d.domains[k].band=ch.domains[k];d.found++;}});
   Object.keys(ch.tasks).forEach(function(id){var p=id.split(':');if(+p[1]<=ECO_TASKS[p[0]].length){d.tasks[id]=ch.tasks[id];nT++;}});
   if(nT)d.found++;
